@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { denyReviewAccess } from '@/server/review-access';
 import { saveJudgment, type Judgment } from '@/server/review-store';
 import { z } from 'zod';
 
@@ -14,6 +15,8 @@ const JudgmentSchema = z.object({
 });
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const denied = denyReviewAccess(req);
+  if (denied) return denied;
   let body: unknown;
   try {
     body = await req.json();
