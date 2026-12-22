@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { loadScan, readSourceContext } from '@/lib/review-store';
+import { denyReviewAccess } from '@/server/review-access';
+import { loadScan, readSourceContext } from '@/server/review-store';
 
 export const runtime = 'nodejs';
 
@@ -8,9 +9,11 @@ interface RouteContext {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: RouteContext,
 ): Promise<NextResponse> {
+  const denied = denyReviewAccess(req);
+  if (denied) return denied;
   const { scanId } = await context.params;
   const scan = await loadScan(scanId);
   if (!scan) {
@@ -23,7 +26,7 @@ export async function GET(
   const findingsWithContext = await Promise.all(
     scan.findings.map(async (f) => ({
       ...f,
-      sourceContext: await readSourceContext(f.filePath, f.startLine, f.endLine),
+      sourceContext: await readSourceContext(scan.result.root, f.filePath, f.startLine, f.endLine),
     })),
   );
 

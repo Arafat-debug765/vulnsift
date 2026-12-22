@@ -6,7 +6,7 @@
 
 ### Catch security bugs before they ship.
 
-AI-powered security review on **every pull request**. Semgrep finds the candidates, Claude kills the false positives — you get real, exploitable findings as PR comments, without the noise of enterprise SAST.
+Security review for JavaScript and TypeScript. Semgrep finds the candidates, Claude rejects the false positives, and you get the real issues with a fix. Use it as an **agent skill**, a **GitHub Action** or a **CLI**.
 
 <p>
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-34D399?style=flat-square" />
@@ -21,6 +21,29 @@ AI-powered security review on **every pull request**. Semgrep finds the candidat
 <img src="./public/og.png" width="820" alt="VulnSift — catch security bugs before they ship" />
 
 </div>
+
+---
+
+## Use it as an agent skill (1 minute, no API key)
+
+Your coding agent does the review, so there is nothing to host and no extra API cost. You need Node.js 20+ and [Semgrep](https://semgrep.dev) (`brew install semgrep` or `pipx install semgrep`).
+
+**Claude Code**
+
+```
+/plugin marketplace add Arafat-debug765/vulnsift
+/plugin install vulnsift@vulnsift
+```
+
+**Other agents that support skills**
+
+```bash
+npx skills add Arafat-debug765/vulnsift
+```
+
+Or copy the [`skills/vulnsift`](skills/vulnsift) folder into your agent's skills folder. It is self-contained.
+
+Then ask: *"Security review my changes before I push."* The scan runs on your machine. Your agent reads the flagged code the same way it reads any other file.
 
 ---
 
@@ -45,12 +68,14 @@ Semgrep is the recall engine — fast, deterministic, finds candidates. Claude i
 | --- | --- |
 | 🔑 **Hardcoded secrets** | Anthropic / OpenAI / AWS / Stripe / GitHub / JWT keys, incl. `NEXT_PUBLIC_*` leaks |
 | 🔒 **Missing auth checks** | API routes reading or mutating data without verifying the caller |
-| 🗄️ **IDOR** | User-supplied `id` trusted in Prisma / raw SQL without an ownership check |
+| 🗄️ **IDOR** | Request `id` used in a Prisma or Supabase query without an ownership check |
 | 🌐 **SSRF & open redirects** | User-controlled URLs passed to `fetch` / `redirect` |
-| 🐛 **SQL & command injection** | Raw queries and `eval`/`exec` built from untrusted input |
-| 🍪 **Insecure config** | Wildcard CORS, missing cookie flags, weak JWT settings |
+| 🐛 **SQL & command injection** | Raw queries, `eval` and `exec` built from untrusted input |
+| 🍪 **Insecure config** | Wildcard CORS, disabled cookie flags, JWT `none` algorithm |
 
-See [`semgrep-rules/`](semgrep-rules/) for the full ruleset — add your own patterns and Claude will filter and explain their findings just like the built-ins.
+The full ruleset is in [`skills/vulnsift/rules/`](skills/vulnsift/rules/). Add your own Semgrep rules there and their findings are reviewed the same way.
+
+It does not cover business logic, dependencies or infrastructure. A clean result is not proof that an app is secure.
 
 ---
 
@@ -71,21 +96,26 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: Arafat-debug765/vulnsift@main
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # model: claude-sonnet-5-5   # cheaper; default is claude-opus-5-5
 ```
 
-Every PR gets one comment listing only the findings Claude confirmed. Later pushes edit that comment instead of adding new ones. Only the PR's changed files are scanned. PRs from forks get no secrets, so the action can't run on them. That is GitHub's rule, and it keeps your key safe.
+`@main` follows the latest version. To control when you update, replace it with a full commit SHA.
 
-Prefer a hosted bot with history and a dashboard? Install the GitHub App instead. See [`docs/SETUP.md`](docs/SETUP.md).
+Every PR gets one comment listing only the findings Claude confirmed. Later pushes edit that comment instead of adding new ones. If part of the scan fails, the comment says which findings were not checked; it never reports a failed scan as clean. Only the PR's changed files are scanned. PRs from forks get no secrets, so the action can't run on them. That is GitHub's rule, and it keeps your key safe.
+
+Prefer a hosted bot with history and a dashboard? Install the GitHub App instead. See [`docs/setup.md`](docs/setup.md).
 
 ---
 
-## Quick start (5 minutes)
+## Use it as a CLI (5 minutes)
 
 **Prerequisites:** Node.js ≥ 20 · [Semgrep](https://semgrep.dev) (`pipx install semgrep`) · an [Anthropic API key](https://console.anthropic.com).
 
@@ -107,7 +137,7 @@ npm run scan -- ./path/to/some/repo --bench
 npm run scan -- ./path/to/some/repo --preview
 ```
 
-The CLI needs neither GitHub nor a database — use it to iterate on the prompt and ruleset before wiring up the GitHub App.
+Exit code 2 means the scan finished but some code was not checked. The CLI needs neither GitHub nor a database.
 
 ### Run the web app
 
@@ -129,25 +159,23 @@ Measured: a scan with 4 Semgrep candidates used 4,483 input + 2,490 output token
 ## Project layout
 
 ```
+skills/vulnsift/           # The agent skill, self-contained
+  SKILL.md                 # How the agent scans, judges and reports
+  scripts/scan.mjs         # Scan engine, also used by the CLI, Action and bot
+  rules/                   # Semgrep rules
+  references/              # Review criteria, also used as Claude's prompt
+.claude-plugin/            # Claude Code plugin and marketplace manifests
+action.yml                 # GitHub Action
 src/
-  app/                     # Next.js App Router — marketing site, review tool, API routes
-  components/site/         # Navbar, Footer, animated hero, 3D scan visual, scroll-reveal
-  lib/
-    scanner.ts             # Orchestrator: Semgrep → Claude → results
-    semgrep.ts             # Semgrep CLI wrapper
-    claude.ts              # LLM false-positive filter
-    github.ts              # PR comment posting (one comment, updated in place)
-    comment-renderer.ts    # Markdown for the PR comment (confirmed findings only)
-    review-store.ts        # Local review-tool data (path-traversal hardened)
-  prompts/
-    security-review.ts     # The system prompt (the most important file)
-semgrep-rules/             # Custom ruleset — the seed for detection quality
-scripts/scan-local.ts      # The CLI you can run today
-tests/                     # Unit tests (npm test)
-action.yml                 # GitHub Action entry point
+  scanner/                 # Engine + Claude API review, and the PR comment
+  cli/                     # npm run scan
+  server/                  # GitHub App client, database, review-tool storage
+  app/                     # Website, webhook and local review tool (Next.js)
+  components/
+tests/                     # npm test
 ```
 
-Full details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · setup in [`docs/SETUP.md`](docs/SETUP.md) · plan in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Full details in [`docs/architecture.md`](docs/architecture.md) · setup in [`docs/setup.md`](docs/setup.md) · plan in [`docs/roadmap.md`](docs/roadmap.md).
 
 ---
 
@@ -160,24 +188,15 @@ Full details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · setup in [`doc
 
 ---
 
-## Roadmap
-
-- **Weekend 1 ✅** — CLI scanner with the Semgrep + Claude pipeline
-- **Weekend 2 ✅** — GitHub App, webhook handler, PR comments
-- **Weekend 3** — Dashboard, GitHub auth, marketplace listing
-- **Weekend 4** — Stripe billing and launch
-
----
-
 ## Contributing
 
 Issues and PRs welcome. The most valuable contributions:
 
-1. **New Semgrep rules** for common indie-hacker bug patterns ([`semgrep-rules/`](semgrep-rules/)).
-2. **Prompt improvements** that cut false positives without missing real bugs — measure in `scan-results/` with the built-in review tool.
+1. **New Semgrep rules** for common indie-hacker bug patterns ([`skills/vulnsift/rules/`](skills/vulnsift/rules/)).
+2. **Better review criteria** ([`review-criteria.md`](skills/vulnsift/references/review-criteria.md)) that cut false positives without missing real bugs — measure in `scan-results/` with the built-in review tool.
 3. **Framework adapters** — Express, Fastify, Hono detection patterns for the auth ruleset.
 
-Before opening a PR, run `npm run typecheck && npm test && npm run build` (CI runs the same). Report security issues privately, as described in [SECURITY.md](SECURITY.md).
+Before opening a PR, run `npm run lint && npm run typecheck && npm test && npm run build` (CI runs the same). Report security issues privately, as described in [SECURITY.md](SECURITY.md).
 
 ---
 

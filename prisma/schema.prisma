@@ -1,6 +1,6 @@
 // Prisma schema for VulnSift.
 //
-// Weekend 2 task: run `pnpm db:push` to create these tables in your
+// Run `npm run db:push` to create these tables in your
 // Neon Postgres instance (the connection string goes in DATABASE_URL).
 
 generator client {
@@ -42,7 +42,7 @@ model Scan {
   repoId              Int
   prNumber            Int
   commitSha           String
-  status              String     // "pending" | "running" | "complete" | "failed"
+  status              String     // "running" | "complete" | "incomplete" | "failed"
   semgrepFindings     Int        @default(0)
   confirmedFindings   Int        @default(0)
   falsePositives      Int        @default(0)

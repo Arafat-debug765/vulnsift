@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Logo } from '@/components/site/Logo';
+import { Logo } from '@/components/site/logo';
 import { ArrowRight } from '@/components/icons';
 
 export default function NotFound(): React.ReactElement {

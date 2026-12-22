@@ -6,13 +6,20 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: security-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   review:
     # Fork PRs get no secrets, so the key would be empty; skip them.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       # Dogfood: VulnSift reviews its own PRs with the action from this checkout.
       - uses: ./
         with:

@@ -1,0 +1,10 @@
+{
+  "name": "vulnsift",
+  "version": "0.2.0",
+  "description": "Security review for JavaScript and TypeScript. Semgrep finds candidates, your agent rejects the false positives and fixes the real ones. No API key needed.",
+  "author": { "name": "Arafat-debug765", "url": "https://github.com/Arafat-debug765" },
+  "homepage": "https://github.com/Arafat-debug765/vulnsift",
+  "repository": "https://github.com/Arafat-debug765/vulnsift",
+  "license": "MIT",
+  "keywords": ["security", "semgrep", "code-review", "sast", "nextjs", "supabase", "prisma"]
+}

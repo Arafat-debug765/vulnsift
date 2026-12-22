@@ -1,0 +1,76 @@
+# Request data reaching an outbound request, a redirect or an ID lookup.
+# Taint mode follows the value through variables within one function.
+# The source list is repeated because Semgrep does not support YAML anchors.
+rules:
+  - id: fetch-with-user-input
+    mode: taint
+    pattern-sources:
+      - pattern: $REQ.body
+      - pattern: $REQ.query
+      - pattern: $REQ.params
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: $URL.searchParams.get(...)
+      - pattern: searchParams.get(...)
+      - pattern: await params
+      - pattern: params.$FIELD
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($TARGET, ...)
+              - pattern: axios($TARGET, ...)
+              - pattern: axios.$VERB($TARGET, ...)
+              - pattern: got($TARGET, ...)
+          - focus-metavariable: $TARGET
+    message: The server requests a URL that comes from the user, who can point it at internal services (SSRF). Allow only known hosts.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: ssrf }
+
+  - id: idor-direct-id-query
+    mode: taint
+    pattern-sources:
+      - pattern: $REQ.body
+      - pattern: $REQ.query
+      - pattern: $REQ.params
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: $URL.searchParams.get(...)
+      - pattern: searchParams.get(...)
+      - pattern: await params
+      - pattern: params.$FIELD
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: '$DB.$MODEL.$OP({ ..., where: { id: $ID }, ... })'
+              - pattern: $QUERY.eq("id", $ID)
+          - pattern-not: '$DB.$MODEL.$OP({ ..., where: { id: $ID, $OTHER: $V, ... }, ... })'
+          - focus-metavariable: $ID
+    message: Record looked up by an ID from the request with no visible ownership check. Add the signed-in user's ID to the filter.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: idor }
+
+  - id: open-redirect
+    mode: taint
+    pattern-sources:
+      - pattern: $REQ.body
+      - pattern: $REQ.query
+      - pattern: $REQ.params
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: $URL.searchParams.get(...)
+      - pattern: searchParams.get(...)
+      - pattern: await params
+      - pattern: params.$FIELD
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $RES.redirect($TARGET, ...)
+              - pattern: $RES.redirect($CODE, $TARGET)
+              - pattern: redirect($TARGET, ...)
+          - focus-metavariable: $TARGET
+    message: Redirect target comes from the user, which attackers use for phishing. Allow only relative paths or known hosts.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: ssrf }

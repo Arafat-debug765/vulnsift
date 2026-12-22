@@ -1,21 +1,20 @@
 {
   "name": "vulnsift",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "AI-powered code security reviewer for indie hackers and small teams. Runs Semgrep + Claude on every PR, posts findings as PR comments.",
+  "description": "Security review for AI-written code: Semgrep finds candidates, Claude removes the false positives. Agent skill, GitHub Action and CLI.",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "scan": "tsx scripts/scan-local.ts",
-    "scan:bench": "tsx scripts/scan-local.ts --bench",
+    "lint": "eslint .",
+    "scan": "tsx src/cli/scan.ts",
+    "scan:bench": "tsx src/cli/scan.ts --bench",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts && tsx scripts/check-path-containment.ts",
-    "check": "tsx scripts/check-path-containment.ts"
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",
@@ -44,5 +43,9 @@
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "license": "MIT",
+  "overrides": {
+    "postcss": "$postcss"
   }
 }
