@@ -1,11 +1,11 @@
 import Link from 'next/link';
-import { Logo } from '@/components/site/Logo';
+import { Logo } from '@/components/site/logo';
 import { ScanLine, Sparkles, GitPullRequest, ArrowRight } from '@/components/icons';
 
 /**
  * Dashboard placeholder.
  *
- * Weekend 3 work (replace this):
+ * Still to build:
  *   - Real auth (NextAuth.js with GitHub provider)
  *   - Pull the signed-in user's installations and recent scans from Prisma
  *   - Show usage/quota and let them toggle which detectors are active
@@ -24,7 +24,7 @@ export default function Dashboard(): React.ReactElement {
 
         <header className="mt-12">
           <span className="chip">
-            <Sparkles className="h-3.5 w-3.5 text-brand" /> Coming in Weekend 3
+            <Sparkles className="h-3.5 w-3.5 text-brand" /> Coming soon
           </span>
           <h1 className="mt-5 text-4xl font-semibold tracking-tight">Dashboard</h1>
           <p className="mt-3 max-w-xl text-muted">

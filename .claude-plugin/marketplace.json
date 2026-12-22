@@ -1,0 +1,13 @@
+{
+  "name": "vulnsift",
+  "description": "Security review for JavaScript and TypeScript projects.",
+  "owner": { "name": "Arafat-debug765", "url": "https://github.com/Arafat-debug765" },
+  "plugins": [
+    {
+      "name": "vulnsift",
+      "source": "./",
+      "description": "Security review for JavaScript and TypeScript. Semgrep finds candidates, your agent rejects the false positives and fixes the real ones. No API key needed.",
+      "category": "security"
+    }
+  ]
+}

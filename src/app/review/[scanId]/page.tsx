@@ -385,7 +385,7 @@ function FindingPanel({ finding }: { finding: Finding }): React.ReactElement {
 
       <div className="mt-4">
         <div className="mb-1 text-xs uppercase tracking-wide text-zinc-500">
-          Claude's analysis · confidence: {finding.confidence}
+          Claude&apos;s analysis · confidence: {finding.confidence}
         </div>
         <p className="text-sm text-zinc-200">{finding.llmExplanation}</p>
       </div>

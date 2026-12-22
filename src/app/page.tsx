@@ -1,8 +1,8 @@
-import { Navbar } from '@/components/site/Navbar';
-import { Footer } from '@/components/site/Footer';
-import { HeroBackground } from '@/components/site/HeroBackground';
-import { HeroVisual } from '@/components/site/HeroVisual';
-import { Reveal } from '@/components/site/Reveal';
+import { Navbar } from '@/components/site/navbar';
+import { Footer } from '@/components/site/footer';
+import { HeroBackground } from '@/components/site/hero-background';
+import { HeroVisual } from '@/components/site/hero-visual';
+import { Reveal } from '@/components/site/reveal';
 import {
   ShieldCheck,
   KeyRound,
@@ -345,7 +345,7 @@ const FAQS = [
   },
   {
     q: 'Can I add my own rules?',
-    a: 'Yes. Detection is driven by standard Semgrep YAML rules in the semgrep-rules/ directory. Drop in your own patterns for your stack, and Claude will filter and explain their findings just like the built-ins.',
+    a: 'Yes. Detection is driven by standard Semgrep YAML rules in the skills/vulnsift/rules/ directory. Drop in your own patterns for your stack, and Claude will filter and explain their findings just like the built-ins.',
   },
   {
     q: 'Which languages and frameworks are supported?',

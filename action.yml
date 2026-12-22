@@ -14,6 +14,9 @@ inputs:
   model:
     description: Claude model ID.
     default: claude-opus-5-5
+  max-reviews:
+    description: Most candidates to send to Claude per run. Caps the cost of a very noisy PR.
+    default: '100'
 
 runs:
   using: composite
@@ -25,11 +28,11 @@ runs:
         echo "::error::This action runs on pull_request events only."
         exit 1
 
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with:
         node-version: 22
 
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
       with:
         python-version: '3.12'
 
@@ -37,23 +40,43 @@ runs:
       shell: bash
       working-directory: ${{ github.action_path }}
       run: |
-        pip install --quiet semgrep
+        pip install --quiet semgrep==1.188.0
         npm ci --no-audit --no-fund --ignore-scripts
+
+    - name: List changed files
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        CHANGED: ${{ github.event.pull_request.changed_files }}
+      run: |
+        # GitHub lists at most 3,000 files, so a bigger PR could hide some.
+        if [ "$CHANGED" -gt 3000 ]; then
+          echo "::error::This PR changes $CHANGED files; VulnSift can check at most 3000."
+          exit 1
+        fi
+        gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --paginate \
+          --jq '.[] | select(.status != "removed") | .filename' > "$RUNNER_TEMP/vulnsift-changed.txt"
 
     - name: Scan changed files
       shell: bash
-      # Rules are loaded from the action's own semgrep-rules/ (cwd), never
-      # from the scanned repo.
+      # Rules are loaded from the action's own skills/vulnsift/rules (cwd),
+      # never from the scanned repo.
       working-directory: ${{ github.action_path }}
       env:
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         CLAUDE_MODEL: ${{ inputs.model }}
-        GH_TOKEN: ${{ inputs.github-token }}
-        PR: ${{ github.event.pull_request.number }}
+        VULNSIFT_MAX_REVIEWS: ${{ inputs.max-reviews }}
       run: |
-        gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only > "$RUNNER_TEMP/changed.txt"
-        npx tsx scripts/scan-local.ts "$GITHUB_WORKSPACE" \
-          --changed "$RUNNER_TEMP/changed.txt" --preview > "$RUNNER_TEMP/comment.md"
+        code=0
+        npx tsx src/cli/scan.ts "$GITHUB_WORKSPACE" \
+          --changed "$RUNNER_TEMP/vulnsift-changed.txt" --preview > "$RUNNER_TEMP/vulnsift-comment.md" || code=$?
+        # 2 = finished, but part of the code was not checked. The comment says which.
+        if [ "$code" -eq 2 ]; then
+          echo "::warning::The security scan is incomplete. See the PR comment."
+        elif [ "$code" -ne 0 ]; then
+          exit "$code"
+        fi
 
     - name: Post or update PR comment
       shell: bash
@@ -65,7 +88,7 @@ runs:
         id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
           --jq ".[] | select(.user.type == \"Bot\" and (.body | startswith(\"$marker\"))) | .id" | head -n1)
         if [ -n "$id" ]; then
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/vulnsift-comment.md" > /dev/null
         else
-          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/vulnsift-comment.md" > /dev/null
         fi

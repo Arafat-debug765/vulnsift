@@ -1,0 +1,74 @@
+# Authentication and session mistakes in Next.js and Express apps.
+rules:
+  - id: missing-auth-check-in-api-route
+    patterns:
+      - pattern-either:
+          - pattern: export async function $METHOD(...) { ... }
+          - pattern: export function $METHOD(...) { ... }
+          - pattern: export const $METHOD = async (...) => { ... }
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: '^(GET|POST|PUT|DELETE|PATCH)$'
+      # Calls, not words: a comment saying "auth" must not silence this rule.
+      - pattern-not: 'export async function $METHOD(...) { ... <... auth(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... getServerSession(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... getSession(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... $X.getSession(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... getUser(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... $X.getUser(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... currentUser(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... requireAuth(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... requireUser(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... getToken(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... verifyToken(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... $X.constructEvent(...) ...>; ... }'
+      - pattern-not: 'export async function $METHOD(...) { ... <... $X.verify(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... auth(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... getServerSession(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... getSession(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... $X.getSession(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... getUser(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... $X.getUser(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... currentUser(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... requireAuth(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... requireUser(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... getToken(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... verifyToken(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... $X.constructEvent(...) ...>; ... }'
+      - pattern-not: 'export const $METHOD = async (...) => { ... <... $X.verify(...) ...>; ... }'
+    message: >-
+      Next.js route handler with no visible auth check. If it reads or changes
+      user data, anyone can call it.
+    paths:
+      include:
+        - "**/app/**/route.ts"
+        - "**/app/**/route.js"
+        - "**/app/**/route.tsx"
+    languages: [typescript, javascript]
+    severity: WARNING
+    metadata: { category: auth }
+
+  - id: insecure-cookie-no-httponly
+    pattern-either:
+      - pattern: '$RES.cookie($NAME, $VAL, { ..., httpOnly: false, ... })'
+      - pattern: '$JAR.set($NAME, $VAL, { ..., httpOnly: false, ... })'
+    message: Cookie set with httpOnly disabled. JavaScript can read it, so any XSS steals the session.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: auth }
+
+  - id: insecure-cookie-no-secure
+    pattern-either:
+      - pattern: '$RES.cookie($NAME, $VAL, { ..., secure: false, ... })'
+      - pattern: '$JAR.set($NAME, $VAL, { ..., secure: false, ... })'
+    message: Cookie set with secure disabled, so it is sent over plain HTTP.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: auth }
+
+  - id: jwt-none-algorithm
+    pattern: 'jwt.verify($TOKEN, $KEY, { ..., algorithms: [..., "none", ...], ... })'
+    message: The JWT 'none' algorithm lets anyone forge tokens. Allow only the algorithm you sign with.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: auth }

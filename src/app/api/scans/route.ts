@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { listScans } from '@/lib/review-store';
+import { listScans } from '@/server/review-store';
 
 export const runtime = 'nodejs';
 

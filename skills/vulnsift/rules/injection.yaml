@@ -1,0 +1,61 @@
+# SQL, command and HTML injection, plus wildcard CORS.
+rules:
+  - id: raw-sql-with-user-input
+    pattern-either:
+      # No spaces around ${...}: Semgrep matches template text literally.
+      - pattern: $DB.query(`...${$INPUT}...`, ...)
+      - pattern: $DB.execute(`...${$INPUT}...`, ...)
+      - pattern: $DB.raw(`...${$INPUT}...`, ...)
+      - pattern: $DB.unsafe(`...${$INPUT}...`, ...)
+      - pattern: $DB.query("..." + $INPUT, ...)
+      - pattern: $DB.query($A + $INPUT, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.$queryRawUnsafe($Q, ...)
+              - pattern: $DB.$executeRawUnsafe($Q, ...)
+          - pattern-not: $DB.$queryRawUnsafe("...", ...)
+          - pattern-not: $DB.$executeRawUnsafe("...", ...)
+    message: SQL built by joining strings. Pass values as query parameters (or use Prisma's tagged `$queryRaw`).
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  - id: exec-with-user-input
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+          - pattern: execAsync($CMD, ...)
+          - pattern: child_process.exec($CMD, ...)
+          - pattern: child_process.execSync($CMD, ...)
+          - pattern: 'spawn($CMD, ..., { ..., shell: true, ... })'
+      - pattern-not: $F("...", ...)
+      - pattern-not: child_process.$F("...", ...)
+    message: Shell command built at runtime. If any part comes from a user, they can run commands. Use execFile() with an argument array.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  - id: eval-user-input
+    patterns:
+      - pattern-either:
+          - pattern: eval($INPUT)
+          - pattern: new Function(..., $INPUT)
+          - pattern: vm.runInNewContext($INPUT, ...)
+      - pattern-not: eval("...")
+      - pattern-not: new Function("...")
+    message: Code is executed from a variable. If a user controls it, they control the process.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  - id: insecure-cors-wildcard
+    pattern-either:
+      - pattern: $RES.setHeader("Access-Control-Allow-Origin", "*")
+      - pattern: $RES.header("Access-Control-Allow-Origin", "*")
+      - pattern: $HEADERS.set("Access-Control-Allow-Origin", "*")
+      - pattern: '({ ..., "Access-Control-Allow-Origin": "*", ... })'
+    message: CORS allows every origin, so any website can read this response. List the origins you trust.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: cors }

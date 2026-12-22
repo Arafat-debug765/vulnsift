@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { listScans } from '@/lib/review-store';
-import { Logo } from '@/components/site/Logo';
+import { listScans } from '@/server/review-store';
+import { Logo } from '@/components/site/logo';
 import { ScanLine, Check, ArrowRight } from '@/components/icons';
 
 export const dynamic = 'force-dynamic'; // always read fresh from disk

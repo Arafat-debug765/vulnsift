@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { saveJudgment, type Judgment } from '@/lib/review-store';
+import { saveJudgment, type Judgment } from '@/server/review-store';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
 
 const JudgmentSchema = z.object({
-  scanId: z.string().min(1).max(200),
+  scanId: z.string().max(200).regex(/^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/),
   findingIndex: z.number().int().nonnegative(),
   verdict: z.enum(['true_positive', 'false_positive', 'unsure']),
   wouldRecommendOnPr: z.enum(['yes', 'no']),

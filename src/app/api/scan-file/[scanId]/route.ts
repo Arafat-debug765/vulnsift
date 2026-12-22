@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { loadScan, readSourceContext } from '@/lib/review-store';
+import { loadScan, readSourceContext } from '@/server/review-store';
 
 export const runtime = 'nodejs';
 
@@ -23,7 +23,7 @@ export async function GET(
   const findingsWithContext = await Promise.all(
     scan.findings.map(async (f) => ({
       ...f,
-      sourceContext: await readSourceContext(f.filePath, f.startLine, f.endLine),
+      sourceContext: await readSourceContext(scan.result.root, f.filePath, f.startLine, f.endLine),
     })),
   );
 
