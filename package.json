@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "scan": "tsx src/cli/scan.ts",
     "scan:bench": "tsx src/cli/scan.ts --bench",
+    "benchmark": "tsx benchmark/run.ts",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
