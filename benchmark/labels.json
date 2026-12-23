@@ -1,0 +1,362 @@
+[
+  {
+    "url": "https://github.com/th30d4y/OpenLearnX/blob/14765d7d1856d564747c55c5412e2f38feab079e/frontend/app/admin/logs/page.tsx#L183-L183",
+    "id": "GHSA-8h25-q488-4hxw",
+    "ruleId": "fetch-with-user-input",
+    "path": "frontend/app/admin/logs/page.tsx",
+    "startLine": 183,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/bencevans/screenshot-desktop/blob/59c87b0c175eec76090e6ccde313f4fc5d569b78/lib/darwin/index.js#L208-L216",
+    "id": "GHSA-gjx4-2c7g-fm94",
+    "ruleId": "exec-with-user-input",
+    "path": "lib/darwin/index.js",
+    "startLine": 208,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/nocodb/nocodb/blob/8efd6b42a13d7d816c9cbda7b81da1539f9f8590/packages/nocodb/src/db/functionMappings/pg.ts#L585-L585",
+    "id": "GHSA-45rp-9p97-h852",
+    "ruleId": "raw-sql-with-user-input",
+    "path": "packages/nocodb/src/db/functionMappings/pg.ts",
+    "startLine": 585,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/nocobase/nocobase/blob/0e1aba1b7b112ffc841588963f7343c00edd9806/packages/plugins/%40nocobase/plugin-backups/src/server/adapters/database.ts#L55-L55",
+    "id": "GHSA-p853-83gj-wjj3",
+    "ruleId": "exec-with-user-input",
+    "path": "packages/plugins/@nocobase/plugin-backups/src/server/adapters/database.ts",
+    "startLine": 55,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/nocodb/nocodb/blob/8efd6b42a13d7d816c9cbda7b81da1539f9f8590/packages/nocodb/src/db/functionMappings/pg.ts#L448-L450",
+    "id": "GHSA-45rp-9p97-h852",
+    "ruleId": "raw-sql-with-user-input",
+    "path": "packages/nocodb/src/db/functionMappings/pg.ts",
+    "startLine": 448,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/better-auth/better-auth/blob/29fbcb573261242d8a05b131a9d39c9ae4352b06/packages/stripe/src/routes.ts#L1800-L1800",
+    "id": "GHSA-h3rm-78g3-j7cp",
+    "ruleId": "open-redirect",
+    "path": "packages/stripe/src/routes.ts",
+    "startLine": 1800,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/Jovancoding/Network-AI/blob/a59c13a1f0ce0e8a0779a90343eef92fac5ab4c3/lib/approval-inbox.ts#L265-L265",
+    "id": "GHSA-mxjx-28vx-xjjj",
+    "ruleId": "insecure-cors-wildcard",
+    "path": "lib/approval-inbox.ts",
+    "startLine": 265,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/directus/directus/blob/5477d7d61babd7ffc2f835d399bf79611b15b203/api/src/auth/drivers/saml.ts#L202-L202",
+    "id": "GHSA-fr3w-2p22-6w7p",
+    "ruleId": "open-redirect",
+    "path": "api/src/auth/drivers/saml.ts",
+    "startLine": 202,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/electerm/electerm/blob/aa778818843b9c083bd711cd04644d102fcb5a42/src/app/lib/fs.js#L52-L52",
+    "id": "GHSA-v5ff-xmfp-p245",
+    "ruleId": "exec-with-user-input",
+    "path": "src/app/lib/fs.js",
+    "startLine": 52,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/better-auth/better-auth/blob/29fbcb573261242d8a05b131a9d39c9ae4352b06/packages/stripe/src/routes.ts#L1776-L1776",
+    "id": "GHSA-h3rm-78g3-j7cp",
+    "ruleId": "open-redirect",
+    "path": "packages/stripe/src/routes.ts",
+    "startLine": 1776,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/sebhildebrandt/systeminformation/blob/bbfddde48672d0ee124fefdb3cb4442fd9dd4f03/lib/network.js#L971-L971",
+    "id": "GHSA-5xpp-75jx-m839",
+    "ruleId": "exec-with-user-input",
+    "path": "lib/network.js",
+    "startLine": 971,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/ondata/ckan-mcp-server/blob/bb7439b553b9f965adc3d43bcd415c42eebe2f40/src/worker.ts#L253-L258",
+    "id": "GHSA-798p-78g2-v556",
+    "ruleId": "insecure-cors-wildcard",
+    "path": "src/worker.ts",
+    "startLine": 253,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/sebhildebrandt/systeminformation/blob/bbfddde48672d0ee124fefdb3cb4442fd9dd4f03/lib/network.js#L371-L371",
+    "id": "GHSA-5xpp-75jx-m839",
+    "ruleId": "exec-with-user-input",
+    "path": "lib/network.js",
+    "startLine": 371,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/payloadcms/payload/blob/94059cf4bc6170ce88453015c0c6551329ae3982/packages/drizzle/src/queries/parseParams.ts#L499-L513",
+    "id": "GHSA-7c34-32v3-j575",
+    "ruleId": "raw-sql-with-user-input",
+    "path": "packages/drizzle/src/queries/parseParams.ts",
+    "startLine": 499,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/dtwang/line-desktop-mcp/blob/680617894981ea93f8f6ceb51ecde7519754d501/src/server.js#L52-L52",
+    "id": "GHSA-4hf8-5mjm-rfgq",
+    "ruleId": "exec-with-user-input",
+    "path": "src/server.js",
+    "startLine": 52,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/ondata/ckan-mcp-server/blob/bb7439b553b9f965adc3d43bcd415c42eebe2f40/src/worker.ts#L339-L339",
+    "id": "GHSA-798p-78g2-v556",
+    "ruleId": "insecure-cors-wildcard",
+    "path": "src/worker.ts",
+    "startLine": 339,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/saltcorn/saltcorn/blob/1bf681e08c45719a52afcf3506fb5ec59f4974d5/packages/saltcorn-admin-models/models/backup.ts#L441-L441",
+    "id": "GHSA-cr3w-cw5w-h3fj",
+    "ruleId": "exec-with-user-input",
+    "path": "packages/saltcorn-admin-models/models/backup.ts",
+    "startLine": 441,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/MagicMirrorOrg/MagicMirror/blob/58c2a5e675a7d367b64d72e1d35680d202ff5c9f/js/ip_access_control.js#L75-L75",
+    "id": "GHSA-998g-7v5w-cr7g",
+    "ruleId": "insecure-cors-wildcard",
+    "path": "js/ip_access_control.js",
+    "startLine": 75,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/LaWebcapsule/d9/blob/7f20016c7de2a65f3153412362bdedec5e26833c/api/src/auth/drivers/openid.ts#L351-L351",
+    "id": "GHSA-qchf-7rv9-8wmm",
+    "ruleId": "open-redirect",
+    "path": "api/src/auth/drivers/openid.ts",
+    "startLine": 351,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/auth0/express-openid-connect/blob/0947b92164a2c5f661ebcc183d37e7f21de719ad/lib/context.js#L299-L299",
+    "id": "GHSA-7p99-3798-f85c",
+    "ruleId": "open-redirect",
+    "path": "lib/context.js",
+    "startLine": 299,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/bruno-robert/window-control/blob/075c854534a749d887655a906759f5a7eee95173/index.js#L95-L99",
+    "id": "GHSA-9mjx-wfqp-j5ph",
+    "ruleId": "exec-with-user-input",
+    "path": "index.js",
+    "startLine": 95,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/bruno-robert/window-control/blob/075c854534a749d887655a906759f5a7eee95173/index.js#L129-L141",
+    "id": "GHSA-9mjx-wfqp-j5ph",
+    "ruleId": "exec-with-user-input",
+    "path": "index.js",
+    "startLine": 129,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/directus/directus/blob/5477d7d61babd7ffc2f835d399bf79611b15b203/api/src/auth/drivers/saml.ts#L216-L216",
+    "id": "GHSA-fr3w-2p22-6w7p",
+    "ruleId": "open-redirect",
+    "path": "api/src/auth/drivers/saml.ts",
+    "startLine": 216,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/aws/aws-cdk/blob/baa9e1dff469306cc23b8f4bd232d703f98bf68a/packages/aws-cdk-lib/aws-lambda-nodejs/lib/bundling.ts#L532-L535",
+    "id": "GHSA-vcrf-j523-4mrf",
+    "ruleId": "exec-with-user-input",
+    "path": "packages/aws-cdk-lib/aws-lambda-nodejs/lib/bundling.ts",
+    "startLine": 532,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/MagicMirrorOrg/MagicMirror/blob/58c2a5e675a7d367b64d72e1d35680d202ff5c9f/js/ip_access_control.js#L66-L66",
+    "id": "GHSA-998g-7v5w-cr7g",
+    "ruleId": "insecure-cors-wildcard",
+    "path": "js/ip_access_control.js",
+    "startLine": 66,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/dtwang/line-desktop-mcp/blob/680617894981ea93f8f6ceb51ecde7519754d501/src/server.js#L69-L69",
+    "id": "GHSA-4hf8-5mjm-rfgq",
+    "ruleId": "exec-with-user-input",
+    "path": "src/server.js",
+    "startLine": 69,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/commenthol/versionn/blob/2ca128823efe962b37f2698f0eb530c2b124842d/lib/gitfn.js#L40-L40",
+    "id": "GHSA-fj78-2vc5-f6cm",
+    "ruleId": "exec-with-user-input",
+    "path": "lib/gitfn.js",
+    "startLine": 40,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/auth0/express-openid-connect/blob/0947b92164a2c5f661ebcc183d37e7f21de719ad/lib/context.js#L314-L314",
+    "id": "GHSA-7p99-3798-f85c",
+    "ruleId": "open-redirect",
+    "path": "lib/context.js",
+    "startLine": 314,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/ruvnet/ruflo/blob/d00a0a40cd8bdbca877ac7f675f416bdc69accd1/ruflo/src/mcp-bridge/index.js#L1621-L1621",
+    "id": "GHSA-c4hm-4h84-2cf3",
+    "ruleId": "fetch-with-user-input",
+    "path": "ruflo/src/mcp-bridge/index.js",
+    "startLine": 1621,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/bencevans/screenshot-desktop/blob/59c87b0c175eec76090e6ccde313f4fc5d569b78/lib/win32/index.js#L130-L139",
+    "id": "GHSA-gjx4-2c7g-fm94",
+    "ruleId": "exec-with-user-input",
+    "path": "lib/win32/index.js",
+    "startLine": 130,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/electerm/electerm/blob/59708b38c8a52f5db59d7d4eff98e31d573128ee/npm/install.js#L378-L378",
+    "id": "GHSA-wxw2-rwmh-vr8f",
+    "ruleId": "exec-with-user-input",
+    "path": "npm/install.js",
+    "startLine": 378,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/LaWebcapsule/d9/blob/7f20016c7de2a65f3153412362bdedec5e26833c/api/src/auth/drivers/openid.ts#L339-L339",
+    "id": "GHSA-qchf-7rv9-8wmm",
+    "ruleId": "open-redirect",
+    "path": "api/src/auth/drivers/openid.ts",
+    "startLine": 339,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/th30d4y/OpenLearnX/blob/14765d7d1856d564747c55c5412e2f38feab079e/frontend/app/admin/logs/page.tsx#L226-L226",
+    "id": "GHSA-8h25-q488-4hxw",
+    "ruleId": "fetch-with-user-input",
+    "path": "frontend/app/admin/logs/page.tsx",
+    "startLine": 226,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/ruvnet/ruflo/blob/d00a0a40cd8bdbca877ac7f675f416bdc69accd1/ruflo/src/mcp-bridge/index.js#L892-L892",
+    "id": "GHSA-c4hm-4h84-2cf3",
+    "ruleId": "insecure-cors-wildcard",
+    "path": "ruflo/src/mcp-bridge/index.js",
+    "startLine": 892,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/keycloak/keycloak-nodejs-connect/blob/190a9470e234bbd9ac5d5de43f5a19aead9a2c21/middleware/check-sso.js#L71-L71",
+    "id": "GHSA-59fq-727j-hm3f",
+    "ruleId": "open-redirect",
+    "path": "middleware/check-sso.js",
+    "startLine": 71,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/payloadcms/payload/blob/94059cf4bc6170ce88453015c0c6551329ae3982/packages/drizzle/src/queries/getTableColumnFromPath.ts#L829-L829",
+    "id": "GHSA-7c34-32v3-j575",
+    "ruleId": "raw-sql-with-user-input",
+    "path": "packages/drizzle/src/queries/getTableColumnFromPath.ts",
+    "startLine": 829,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/vitejs/launch-editor/blob/3c2f9bf2ff8fe63d056a8f9cc52d825b66ca79fc/packages/launch-editor/index.js#L114-L117",
+    "id": "GHSA-698v-4r3x-3vcv",
+    "ruleId": "exec-with-user-input",
+    "path": "packages/launch-editor/index.js",
+    "startLine": 114,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/vitejs/launch-editor/blob/971291e8a6a91226e1616c5c0ec85423d2d50a5e/packages/launch-editor/index.js#L160-L163",
+    "id": "GHSA-c27g-q93r-2cwf",
+    "ruleId": "exec-with-user-input",
+    "path": "packages/launch-editor/index.js",
+    "startLine": 160,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/matrix-org/matrix-appservice-irc/blob/179313a37f06b298150edba3e2b0e5a73c1415e7/src/datastore/postgres/PgDataStore.ts#L633-L635",
+    "id": "GHSA-ffwf-47x2-jpr8",
+    "ruleId": "raw-sql-with-user-input",
+    "path": "src/datastore/postgres/PgDataStore.ts",
+    "startLine": 633,
+    "real": null,
+    "reason": ""
+  },
+  {
+    "url": "https://github.com/saeedseyfi/exec-local-bin/blob/d425866375c85038133a6f79db2aac66c0a72624/index.js#L24-L31",
+    "id": "GHSA-f259-h6m8-hm8m",
+    "ruleId": "exec-with-user-input",
+    "path": "index.js",
+    "startLine": 24,
+    "real": null,
+    "reason": ""
+  }
+]
