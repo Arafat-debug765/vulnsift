@@ -14,15 +14,80 @@ rules:
       - pattern: searchParams.get(...)
       - pattern: await params
       - pattern: params.$FIELD
+      - pattern: $C.req.query(...)
+      - pattern: args.$FIELD
     pattern-sinks:
       - patterns:
           - pattern-either:
               - pattern: fetch($TARGET, ...)
               - pattern: axios($TARGET, ...)
               - pattern: axios.$VERB($TARGET, ...)
+              - pattern: 'axios({ ..., url: $TARGET, ... })'
+              - pattern: 'axios.request({ ..., url: $TARGET, ... })'
               - pattern: got($TARGET, ...)
+              - pattern: got.$VERB($TARGET, ...)
+              - pattern: undici.request($TARGET, ...)
+              - pattern: http.get($TARGET, ...)
+              - pattern: https.get($TARGET, ...)
+              - pattern: http.request($TARGET, ...)
+              - pattern: https.request($TARGET, ...)
+              - pattern: $PAGE.goto($TARGET, ...)
+          - pattern-not: axios.getUri(...)
+          # A fixed host or a relative path cannot be pointed elsewhere.
+          - metavariable-regex:
+              metavariable: $TARGET
+              regex: '^(?![`''"](https?://[^`''"$/]+/|/)).*'
           - focus-metavariable: $TARGET
     message: The server requests a URL that comes from the user, who can point it at internal services (SSRF). Allow only known hosts.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: ssrf }
+
+  # The caller chooses the whole URL. The review decides whether callers pass user data.
+  - id: fetch-url-parameter
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: function $F(..., $URL, ...) { ... }
+              - pattern: 'function $F(..., $URL: $T, ...) { ... }'
+              - pattern: (..., $URL, ...) => { ... }
+              - pattern: '(..., $URL: $T, ...) => { ... }'
+          - metavariable-regex:
+              metavariable: $URL
+              regex: '(?i)^\w*(url|uri|href)$'
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: $OBJ.$PROP
+          - metavariable-regex:
+              metavariable: $PROP
+              regex: '(?i)^(webhook|callback|target|image|avatar|remote|feed|download|external)_?ur[li]$'
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($TARGET, ...)
+              - pattern: axios($TARGET, ...)
+              - pattern: axios.$VERB($TARGET, ...)
+              - pattern: 'axios({ ..., url: $TARGET, ... })'
+              - pattern: 'axios.request({ ..., url: $TARGET, ... })'
+              - pattern: got($TARGET, ...)
+              - pattern: got.$VERB($TARGET, ...)
+              - pattern: undici.request($TARGET, ...)
+              - pattern: http.get($TARGET, ...)
+              - pattern: https.get($TARGET, ...)
+              - pattern: http.request($TARGET, ...)
+              - pattern: https.request($TARGET, ...)
+              - pattern: $PAGE.goto($TARGET, ...)
+          - pattern-not: axios.getUri(...)
+          # A fixed host or a relative path cannot be pointed elsewhere.
+          - metavariable-regex:
+              metavariable: $TARGET
+              regex: '^(?![`''"](https?://[^`''"$/]+/|/)).*'
+          - focus-metavariable: $TARGET
+          - pattern-not-inside: |
+              "use client";
+              ...
+    message: The server requests a URL chosen by the caller. If it can come from a user, they can reach internal services (SSRF). Allow only known hosts and block private addresses.
     languages: [javascript, typescript]
     severity: WARNING
     metadata: { category: ssrf }

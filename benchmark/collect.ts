@@ -2,16 +2,17 @@
  * Rebuilds cases.json from the GitHub Advisory Database. Needs a signed-in `gh`.
  * Stores commit IDs and line numbers only, never other projects' code.
  *
- *   npx tsx benchmark/collect.ts
+ *   npx tsx benchmark/collect.ts                      The benchmark, cases.json
+ *   npx tsx benchmark/collect.ts --before 2026-07-01 --cwe CWE-89,CWE-918 --out dev-cases.json
+ *                                                     Older cases for writing rules against
  */
 import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { promisify } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 import { changedRanges, CLASSES, type BenchmarkCase } from './score';
 
 const run = promisify(execFile);
-const OUT = path.join(process.cwd(), 'benchmark', 'cases.json');
 const MAX_FILES = 6; // larger fixes mix in unrelated changes
 const COMMIT_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/commit\/([0-9a-f]{7,40})/;
 const SOURCE = /\.(js|ts|mjs|cjs|jsx|tsx)$/;
@@ -36,9 +37,13 @@ async function pool<T, R>(items: T[], size: number, work: (item: T) => Promise<R
 }
 
 async function main(): Promise<void> {
-  const cwes = [...new Set(Object.values(CLASSES).flatMap((c) => c.cwes))];
+  const { values } = parseArgs({
+    options: { before: { type: 'string' }, cwe: { type: 'string' }, out: { type: 'string', default: 'cases.json' } },
+  });
+  const cwes = values.cwe?.split(',') ?? [...new Set(Object.values(CLASSES).flatMap((c) => c.cwes))];
+  const published = values.before ? `&published=<${values.before}` : '';
   // The newest 100 reviewed npm advisories per CWE.
-  const pages = await pool(cwes, 6, (cwe) => gh(`/advisories?ecosystem=npm&type=reviewed&cwes=${cwe.slice(4)}&per_page=100`));
+  const pages = await pool(cwes, 6, (cwe) => gh(`/advisories?ecosystem=npm&type=reviewed&cwes=${cwe.slice(4)}&per_page=100${published}`));
   const advisories = new Map<string, any>(pages.flat().map((a) => [a.ghsa_id, a]));
 
   let failed = 0;
@@ -70,7 +75,7 @@ async function main(): Promise<void> {
     if (!unique.has(`${c.repo}@${c.fix}`)) unique.set(`${c.repo}@${c.fix}`, c);
   }
   const cases = [...unique.values()];
-  await fs.writeFile(OUT, `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
+  await fs.writeFile(path.join(process.cwd(), 'benchmark', values.out), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
   console.log(`${advisories.size} advisories, ${found.length} usable, ${cases.length} after removing duplicates, ${failed} commits unavailable`);
 }
 

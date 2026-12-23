@@ -16,18 +16,38 @@ npm run benchmark -- --review      # also ask Claude; needs ANTHROPIC_API_KEY an
 | --- | --- | --- |
 | Command injection | 24 of 62 (39%) | 28-51% |
 | Code injection | 0 of 33 | 0-10% |
-| SQL injection | 2 of 25 (8%) | 2-25% |
-| SSRF | 0 of 37 | 0-9% |
+| SQL injection | 5 of 25 (20%) | 9-39% |
+| SSRF | 3 of 37 (8%) | 3-21% |
 | Open redirect | 0 of 46 | 0-8% |
 | IDOR / missing authorization | 0 of 65 | 0-6% |
 | Missing authentication | 0 of 38 | 0-9% |
 | Permissive CORS | 1 of 5 | 4-62% |
 | Hardcoded secret | 0 of 1 | too few to say |
-| **All** | **27 of 301 (9%)** | 6-13% |
+| **All** | **33 of 301 (11%)** | 8-15% |
 
 A bug can belong to two classes, so the rows add up to more than 301.
 
-The rules find a useful share of command injection and very little else in this set. The AI review can only judge what the rules find, so it cannot recover the rest.
+The rules find a useful share of command injection, a little SQL injection and SSRF, and almost nothing else in this set. The AI review can only judge what the rules find, so it cannot recover the rest.
+
+### Did the new SQL injection and SSRF rules help?
+
+These rules were written against `dev-cases.json`, which holds only advisories published before 2026-07-01. The fair test is the cases published from that date on:
+
+| Class | Old rules | New rules | 95% interval, new |
+| --- | --- | --- | --- |
+| SQL injection | 0 of 8 | 1 of 8 | 2-47% |
+| SSRF | 0 of 36 | 3 of 36 | 3-22% |
+
+A small gain on a small sample. The cost is more to review: alerts on the 599 benchmark files rose from 246 to 301.
+
+The split is not perfectly blind. While the benchmark was being built, the titles and a few code lines of some newer cases were seen, including two of the three SSRF bugs found here. The rules were not changed after this test was run.
+
+```bash
+npm run benchmark -- --since 2026-07-01       # the held-out cases
+npm run benchmark -- --cases dev-cases.json   # the older cases
+```
+
+Write new rules against the older cases only. Rules tuned on the held-out cases would make the result meaningless.
 
 ## Method
 

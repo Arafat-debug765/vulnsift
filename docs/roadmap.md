@@ -18,12 +18,13 @@ Done when anyone can reproduce the numbers with one command.
 
 ## 2. Improve detection
 
-The baseline shows the rules find command injection and little else.
+The first baseline showed the rules find command injection and little else.
 
-- [ ] Split the cases by date. Write rules against the older ones and report results on the newer ones, so rules are not fitted to the test
+- [x] Split the cases by date. Write rules against the older ones and report results on the newer ones, so rules are not fitted to the test
 - [ ] Build a second set from applications, which is what the rules are written for
-- [ ] Improve one class at a time, starting with SQL injection and SSRF
-- [ ] Until a class improves, say plainly in the README that coverage is limited
+- [x] First pass on SQL injection and SSRF: 0 to 4 of 44 held-out bugs. More work is needed
+- [ ] Improve one class at a time, next IDOR and missing authentication
+- [x] Say plainly in the README that coverage is limited
 
 Done when at least two more classes improve on the held-out cases without a jump in false alarms.
 

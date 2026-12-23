@@ -2,6 +2,8 @@
  * Benchmark on real, already-fixed vulnerabilities. See README.md for the method.
  *
  *   npm run benchmark                Semgrep rules only. Free.
+ *   npm run benchmark -- --since 2026-07-01      Only cases published from this date, the held-out set.
+ *   npm run benchmark -- --cases dev-cases.json  The older cases the rules are written against.
  *   npm run benchmark -- --sheet     Also write labels.json, the alerts to label by hand. Free.
  *   npm run benchmark -- --estimate  Also print what --review would cost. Free.
  *   npm run benchmark -- --review    Also send the alerts to Claude. PAID.
@@ -138,9 +140,10 @@ async function labelled(fixed: Found[]): Promise<{ found: Found; real: boolean }
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { sheet: { type: 'boolean' }, estimate: { type: 'boolean' }, review: { type: 'boolean' } },
+    options: { sheet: { type: 'boolean' }, estimate: { type: 'boolean' }, review: { type: 'boolean' }, cases: { type: 'string', default: 'cases.json' }, since: { type: 'string', default: '' } },
   });
-  const cases: BenchmarkCase[] = JSON.parse(await fs.readFile(path.join(DIR, 'cases.json'), 'utf8'));
+  const all: BenchmarkCase[] = JSON.parse(await fs.readFile(path.join(DIR, values.cases), 'utf8'));
+  const cases = all.filter((c) => c.published >= values.since);
   const needFixed = values.sheet || values.estimate || values.review;
   const [vulnerable, fixed] = await Promise.all([alerts(cases, 'vulnerable'), needFixed ? alerts(cases, 'fix') : []]);
   printDetection(cases, vulnerable);

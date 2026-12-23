@@ -4,8 +4,8 @@
 export const CLASSES: Record<string, { cwes: string[]; rules: RegExp }> = {
   'command injection': { cwes: ['CWE-77', 'CWE-78'], rules: /^(exec-with-user-input|eval-user-input)$/ },
   'code injection': { cwes: ['CWE-94', 'CWE-95'], rules: /^(exec-with-user-input|eval-user-input)$/ },
-  'SQL injection': { cwes: ['CWE-89'], rules: /^raw-sql-with-user-input$/ },
-  SSRF: { cwes: ['CWE-918'], rules: /^fetch-with-user-input$/ },
+  'SQL injection': { cwes: ['CWE-89'], rules: /^(raw-sql-with-user-input|sql-.*)$/ },
+  SSRF: { cwes: ['CWE-918'], rules: /^(fetch-with-user-input|fetch-url-parameter)$/ },
   'open redirect': { cwes: ['CWE-601'], rules: /^open-redirect$/ },
   'IDOR / missing authorization': { cwes: ['CWE-639', 'CWE-862'], rules: /^(idor-direct-id-query|missing-auth-check-in-api-route)$/ },
   'missing authentication': { cwes: ['CWE-306'], rules: /^missing-auth-check-in-api-route$/ },

@@ -46,4 +46,49 @@ app.get('/login', (req, res) => {
 const TABLE = 'audit_log';
 // ruleid: raw-sql-with-user-input
 const count = () => db.query(`SELECT COUNT(*) FROM ${process.env.T || TABLE}`);
-module.exports = { app, count };
+app.get('/orders', async (req, res) => {
+  const sql = `SELECT * FROM orders WHERE status = ${req.query.status}`;
+  // ruleid: sql-built-in-variable
+  const rows = await db.query(sql);
+  // ruleid: sql-quoted-interpolation
+  const byName = `SELECT * FROM orders WHERE name = '${req.query.name}'`;
+  // ruleid: sql-quoted-interpolation
+  const list = req.query.ids.join("','");
+  // ruleid: sql-raw-fragment
+  await knex('orders').whereRaw(`total > ${req.query.min}`);
+
+  const fixed = 'SELECT * FROM orders ' + 'WHERE status = $1';
+  await db.query(fixed, [req.query.status]);
+  await db.query('SELECT * FROM orders ' + 'WHERE id = $1', [req.query.id]);
+  await knex('orders').whereRaw('total > ?', [req.query.min]);
+  console.log(`Loaded '${rows.length}' orders`);
+  res.json([byName, list]);
+});
+
+async function download(url) {
+  // ruleid: fetch-url-parameter
+  return fetch(url);
+}
+
+async function openPage(page, args) {
+  // ruleid: fetch-with-user-input
+  await page.goto(args.url);
+}
+
+async function notify(hook, body) {
+  // ruleid: fetch-url-parameter
+  await axios.post(hook.webhookUrl, body);
+}
+
+app.get('/repo', async (req, res) => {
+  // The host is fixed, so the user cannot point these elsewhere.
+  await fetch(`https://api.github.com/repos/${req.query.repo}`);
+  await fetch(`/api/items/${req.query.id}`);
+  // ruleid: fetch-with-user-input
+  await fetch(`https://${req.query.host}/status`);
+  // ruleid: fetch-with-user-input
+  await axios.request({ method: 'GET', url: req.query.target });
+  res.end();
+});
+
+module.exports = { app, count, download, openPage, notify };

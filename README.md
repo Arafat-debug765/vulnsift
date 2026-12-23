@@ -75,6 +75,8 @@ Semgrep is the recall engine — fast, deterministic, finds candidates. Claude i
 
 The full ruleset is in [`skills/vulnsift/rules/`](skills/vulnsift/rules/). Add your own Semgrep rules there and their findings are reviewed the same way.
 
+Coverage is still limited. On 301 real npm vulnerabilities the rules alone found 11%, mostly command injection ([method and results](benchmark/README.md)).
+
 It does not cover business logic, dependencies or infrastructure. A clean result is not proof that an app is secure.
 
 ---
