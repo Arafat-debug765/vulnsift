@@ -67,9 +67,9 @@ async function main(): Promise<void> {
 
 function printReport(result: ScanResult): void {
   const { stats } = result;
-  console.log(`\n${stats.confirmedFindings} confirmed, ${stats.falsePositives} rejected, ${stats.unreviewed} not reviewed\n`);
-  for (const f of result.findings.filter((x) => x.confirmed || x.unreviewed)) {
-    console.log(`[${f.unreviewed ? 'NOT REVIEWED' : f.severity.toUpperCase()}] ${f.filePath}:${f.startLine}  ${f.ruleId}`);
+  console.log(`\n${stats.confirmedFindings} confirmed, ${stats.falsePositives} rejected, ${stats.unsure} unsure, ${stats.unreviewed} not reviewed\n`);
+  for (const f of result.findings.filter((x) => x.confirmed || x.unsure || x.unreviewed)) {
+    console.log(`[${f.unreviewed ? 'NOT REVIEWED' : f.unsure ? 'UNSURE' : f.severity.toUpperCase()}] ${f.filePath}:${f.startLine}  ${f.ruleId}`);
     console.log(`  ${f.llmExplanation}`);
     if (f.suggestedFix) console.log(`  Fix:\n${f.suggestedFix.replace(/^/gm, '    ')}`);
     console.log('');

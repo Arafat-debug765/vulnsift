@@ -24,7 +24,7 @@ async function tempRepo(files: Record<string, string>): Promise<string> {
 }
 
 test('rules match the annotated fixtures exactly', { skip }, async () => {
-  const files = ['express.js', 'app/api/users/route.ts'];
+  const files = ['express.js', 'routes.js', 'app/api/users/route.ts'];
   const expected: string[] = [];
   for (const f of files) {
     const lines = (await fs.readFile(path.join('tests/fixtures', f), 'utf8')).split('\n');

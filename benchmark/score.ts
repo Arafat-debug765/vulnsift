@@ -2,13 +2,13 @@
 
 /** Weakness classes VulnSift claims to cover: the CWEs that define each one and the rules that should catch it. */
 export const CLASSES: Record<string, { cwes: string[]; rules: RegExp }> = {
-  'command injection': { cwes: ['CWE-77', 'CWE-78'], rules: /^(exec-with-user-input|eval-user-input)$/ },
-  'code injection': { cwes: ['CWE-94', 'CWE-95'], rules: /^(exec-with-user-input|eval-user-input)$/ },
+  'command injection': { cwes: ['CWE-77', 'CWE-78'], rules: /^(exec-.*|eval-user-input)$/ },
+  'code injection': { cwes: ['CWE-94', 'CWE-95'], rules: /^(exec-.*|eval-user-input)$/ },
   'SQL injection': { cwes: ['CWE-89'], rules: /^(raw-sql-with-user-input|sql-.*)$/ },
   SSRF: { cwes: ['CWE-918'], rules: /^(fetch-with-user-input|fetch-url-parameter)$/ },
-  'open redirect': { cwes: ['CWE-601'], rules: /^open-redirect$/ },
-  'IDOR / missing authorization': { cwes: ['CWE-639', 'CWE-862'], rules: /^(idor-direct-id-query|missing-auth-check-in-api-route)$/ },
-  'missing authentication': { cwes: ['CWE-306'], rules: /^missing-auth-check-in-api-route$/ },
+  'open redirect': { cwes: ['CWE-601'], rules: /^open-redirect(-prefix-check)?$/ },
+  'IDOR / missing authorization': { cwes: ['CWE-639', 'CWE-862'], rules: /^(idor-.*|missing-auth-check-in-api-route|route-without-auth|public-procedure-mutation)$/ },
+  'missing authentication': { cwes: ['CWE-306'], rules: /^(missing-auth-check-in-api-route|route-without-auth|public-procedure-mutation)$/ },
   'permissive CORS': { cwes: ['CWE-942'], rules: /^insecure-cors-wildcard$/ },
   'hardcoded secret': { cwes: ['CWE-798'], rules: /^(hardcoded-.*|client-side-env-secret)$/ },
 };

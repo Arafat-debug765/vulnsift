@@ -3,8 +3,9 @@
  * Stores commit IDs and line numbers only, never other projects' code.
  *
  *   npx tsx benchmark/collect.ts                      The benchmark, cases.json
- *   npx tsx benchmark/collect.ts --before 2026-07-01 --cwe CWE-89,CWE-918 --out dev-cases.json
+ *   npx tsx benchmark/collect.ts --before 2026-07-01 --out dev-cases.json
  *                                                     Older cases for writing rules against
+ *   npx tsx benchmark/collect.ts --apps               Applications, app-cases.json
  */
 import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
@@ -16,10 +17,21 @@ const run = promisify(execFile);
 const MAX_FILES = 6; // larger fixes mix in unrelated changes
 const COMMIT_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/commit\/([0-9a-f]{7,40})/;
 const SOURCE = /\.(js|ts|mjs|cjs|jsx|tsx)$/;
+// A fix that also touches these is probably not a JavaScript bug.
+const OTHER_LANGUAGE = /\.(php|py|go|java|kt|rb|cs|rs|c|cc|cpp|h|swift|ex|scala|pl|lua)$/;
+const APPS_SINCE = '2025-01-01';
 const NOT_SOURCE = /(^|\/)(tests?|__tests__|spec|dist|build|examples?|vendor|node_modules)\/|\.(test|spec|min|d)\./;
 
 async function gh(endpoint: string): Promise<any> {
   return JSON.parse((await run('gh', ['api', endpoint], { maxBuffer: 100_000_000 })).stdout);
+}
+
+/** Advisories GitHub has not matched to a package. Most are applications people deploy, not libraries. */
+async function appAdvisories(cwe: string): Promise<any[]> {
+  const filter = '.[] | select(any(.references[]?; contains("/commit/"))) | {ghsa_id, published_at, severity, cwes, references}';
+  const { stdout } = await run('gh', ['api', '--paginate', '--jq', filter,
+    `/advisories?type=unreviewed&cwes=${cwe.slice(4)}&per_page=100&published=>=${APPS_SINCE}`], { maxBuffer: 100_000_000 });
+  return stdout.split('\n').filter(Boolean).map((line) => JSON.parse(line));
 }
 
 async function pool<T, R>(items: T[], size: number, work: (item: T) => Promise<R | null>): Promise<R[]> {
@@ -38,13 +50,23 @@ async function pool<T, R>(items: T[], size: number, work: (item: T) => Promise<R
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { before: { type: 'string' }, cwe: { type: 'string' }, out: { type: 'string', default: 'cases.json' } },
+    options: { apps: { type: 'boolean' }, before: { type: 'string' }, cwe: { type: 'string' }, out: { type: 'string' } },
   });
   const cwes = values.cwe?.split(',') ?? [...new Set(Object.values(CLASSES).flatMap((c) => c.cwes))];
   const published = values.before ? `&published=<${values.before}` : '';
   // The newest 100 reviewed npm advisories per CWE.
-  const pages = await pool(cwes, 6, (cwe) => gh(`/advisories?ecosystem=npm&type=reviewed&cwes=${cwe.slice(4)}&per_page=100${published}`));
+  const pages = await pool(cwes, 6, (cwe) => values.apps ? appAdvisories(cwe) : gh(`/advisories?ecosystem=npm&type=reviewed&cwes=${cwe.slice(4)}&per_page=100${published}`));
   const advisories = new Map<string, any>(pages.flat().map((a) => [a.ghsa_id, a]));
+
+  const out = values.out ?? (values.apps ? 'app-cases.json' : 'cases.json');
+  // Fixes already used in the other sets, some of which the rules were written against.
+  const used = new Set<string>();
+  if (values.apps) {
+    for (const file of ['cases.json', 'dev-cases.json']) {
+      const seen: BenchmarkCase[] = JSON.parse(await fs.readFile(path.join(process.cwd(), 'benchmark', file), 'utf8'));
+      for (const c of seen) used.add(c.fix);
+    }
+  }
 
   let failed = 0;
   const found = await pool([...advisories.values()], 8, async (a): Promise<BenchmarkCase | null> => {
@@ -58,7 +80,8 @@ async function main(): Promise<void> {
       failed++; // deleted or private repository
       return null;
     }
-    if (commit.parents.length !== 1) return null;
+    if (commit.parents.length !== 1 || used.has(commit.sha)) return null;
+    if (values.apps && commit.files?.some((f: any) => OTHER_LANGUAGE.test(f.filename))) return null;
     const files = (commit.files ?? [])
       .filter((f: any) => f.status === 'modified' && f.patch && SOURCE.test(f.filename) && !NOT_SOURCE.test(f.filename))
       .map((f: any) => ({ path: f.filename, changed: changedRanges(f.patch) }));
@@ -75,7 +98,7 @@ async function main(): Promise<void> {
     if (!unique.has(`${c.repo}@${c.fix}`)) unique.set(`${c.repo}@${c.fix}`, c);
   }
   const cases = [...unique.values()];
-  await fs.writeFile(path.join(process.cwd(), 'benchmark', values.out), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
+  await fs.writeFile(path.join(process.cwd(), 'benchmark', out), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
   console.log(`${advisories.size} advisories, ${found.length} usable, ${cases.length} after removing duplicates, ${failed} commits unavailable`);
 }
 

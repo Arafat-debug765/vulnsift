@@ -75,7 +75,7 @@ Semgrep is the recall engine — fast, deterministic, finds candidates. Claude i
 
 The full ruleset is in [`skills/vulnsift/rules/`](skills/vulnsift/rules/). Add your own Semgrep rules there and their findings are reviewed the same way.
 
-Coverage is still limited. On 301 real npm vulnerabilities the rules alone found 11%, mostly command injection ([method and results](benchmark/README.md)).
+Coverage is still limited. The rules alone found 16% of 340 real vulnerabilities they had not been written against. They do best on command injection, at half ([method and results](benchmark/README.md)).
 
 It does not cover business logic, dependencies or infrastructure. A clean result is not proof that an app is secure.
 
@@ -111,7 +111,7 @@ jobs:
 
 `@main` follows the latest version. To control when you update, replace it with a full commit SHA.
 
-Every PR gets one comment listing only the findings Claude confirmed. Later pushes edit that comment instead of adding new ones. If part of the scan fails, the comment says which findings were not checked; it never reports a failed scan as clean. Only the PR's changed files are scanned. PRs from forks get no secrets, so the action can't run on them. That is GitHub's rule, and it keeps your key safe.
+Every PR gets one comment listing the findings Claude confirmed. If the answer depends on code Claude could not see, the finding is listed separately for you to check. Later pushes edit that comment instead of adding new ones. If part of the scan fails, the comment says which findings were not checked; it never reports a failed scan as clean. Only the PR's changed files are scanned. PRs from forks get no secrets, so the action can't run on them. That is GitHub's rule, and it keeps your key safe.
 
 Prefer a hosted bot with history and a dashboard? Install the GitHub App instead. See [`docs/setup.md`](docs/setup.md).
 
@@ -164,7 +164,9 @@ Measured: a scan with 4 Semgrep candidates used 4,483 input + 2,490 output token
 skills/vulnsift/           # The agent skill, self-contained
   SKILL.md                 # How the agent scans, judges and reports
   scripts/scan.mjs         # Scan engine, also used by the CLI, Action and bot
+  scripts/related.mjs      # Finds the helper code a finding relies on
   rules/                   # Semgrep rules
+  routes/                  # Patterns that list request handlers, for access reviews
   references/              # Review criteria, also used as Claude's prompt
 .claude-plugin/            # Claude Code plugin and marketplace manifests
 action.yml                 # GitHub Action

@@ -56,6 +56,38 @@ rules:
     severity: ERROR
     metadata: { category: injection }
 
+  - id: sql-text-with-value
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$FN(`...${$X}...`, ...)
+          - pattern: '$DB.$FN({ ..., $KEY: `...${$X}...`, ... }, ...)'
+      - pattern-regex: '(?is).*\b(select\b.+\bfrom|insert\s+into|update\b.+\bset|delete\s+from)\b.*'
+      - metavariable-regex:
+          metavariable: $FN
+          regex: '^(all|get|run|each|prepare|exec|query|queryRaw|command|execute)$'
+      - pattern-not: $DB.query(`...${$X}...`, ...)
+      - pattern-not: $DB.execute(`...${$X}...`, ...)
+    message: SQL text with a runtime value in it. Pass values as query parameters instead.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  # These helpers switch escaping off.
+  - id: sql-unescaped-helper
+    patterns:
+      - pattern-either:
+          - pattern: sql.raw($X)
+          - pattern: sql.unsafe($X, ...)
+          - pattern: Prisma.raw($X)
+          - pattern: new ParameterizedSQL(`...${$V}...`, ...)
+      - pattern-not: sql.raw("...")
+      - pattern-not: sql.unsafe("...", ...)
+      - pattern-not: Prisma.raw("...")
+    message: A runtime value goes into SQL without escaping. Use a bound parameter, or check it against a fixed list.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
   - id: sql-raw-fragment
     patterns:
       - pattern-either:
@@ -90,17 +122,72 @@ rules:
   - id: exec-with-user-input
     patterns:
       - pattern-either:
-          - pattern: exec($CMD, ...)
-          - pattern: execSync($CMD, ...)
-          - pattern: execAsync($CMD, ...)
-          - pattern: child_process.exec($CMD, ...)
-          - pattern: child_process.execSync($CMD, ...)
-          - pattern: 'spawn($CMD, ..., { ..., shell: true, ... })'
+          - patterns:
+              - pattern: $F($CMD, ...)
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(exec|execSync|execAsync|execPromise|execP|execCommand|_exec)$'
+          - patterns:
+              - pattern: $M.$F($CMD, ...)
+              - metavariable-regex:
+                  metavariable: $M
+                  regex: '(?i)^(child_?process|_childprocess|cp|childproc|shell|shelljs|sh|util|utils|ssh|conn|client|this)$'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(exec|execSync|execAsync|execPromise|execCommand|_exec)$'
+          - patterns:
+              - pattern-either:
+                  - pattern: '$F($CMD, ..., { ..., shell: $S, ... })'
+                  - pattern: '$M.$F($CMD, ..., { ..., shell: $S, ... })'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(spawn|spawnSync|execFile|execFileSync|execa)$'
+              - metavariable-regex:
+                  metavariable: $S
+                  regex: '^(?!false$).*'
+              - pattern-not: '$F("...", ["...", ...], { ..., shell: $S, ... })'
       - pattern-not: $F("...", ...)
-      - pattern-not: child_process.$F("...", ...)
+      - pattern-not: $M.$F("...", ...)
     message: Shell command built at runtime. If any part comes from a user, they can run commands. Use execFile() with an argument array.
     languages: [javascript, typescript]
     severity: ERROR
+    metadata: { category: injection }
+
+  # sh -c, cmd /c and PowerShell parse their argument as a command line.
+  - id: exec-shell-interpreter
+    patterns:
+      - pattern-either:
+          - pattern: '$F($SH, [..., $FLAG, $CMD, ...], ...)'
+          - pattern: '$M.$F($SH, [..., $FLAG, $CMD, ...], ...)'
+      - metavariable-regex:
+          metavariable: $F
+          regex: '^(spawn|spawnSync|execFile|execFileSync|execFileAsync|execa|spawnPty)$'
+      - metavariable-regex:
+          metavariable: $FLAG
+          regex: '(?i)^[''"`](-l?i?c|-lc|/c|/d|/s|-command|-encodedcommand)[''"`]$'
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: '^(?![''"]).*'
+    message: A runtime value is passed to a shell as a command line. If any part comes from a user, they can run commands. Run the program directly with an argument array.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  # The open package starts a program, so a crafted URL can reach the shell or a local app.
+  - id: exec-open-url
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: open($URL, ...)
+              - pattern-inside: |
+                  import open from 'open';
+                  ...
+          - pattern: $SHELL.openExternal($URL, ...)
+      - pattern-not: open("...", ...)
+      - pattern-not: $SHELL.openExternal("...", ...)
+    message: A runtime URL is opened with the operating system. Check that it is http or https first.
+    languages: [javascript, typescript]
+    severity: WARNING
     metadata: { category: injection }
 
   - id: eval-user-input
@@ -108,9 +195,18 @@ rules:
       - pattern-either:
           - pattern: eval($INPUT)
           - pattern: new Function(..., $INPUT)
-          - pattern: vm.runInNewContext($INPUT, ...)
+          - pattern: Function(..., $INPUT)
+          - pattern: new AsyncFunction(..., $INPUT)
+          - pattern: $VM.runInNewContext($INPUT, ...)
+          - pattern: $VM.runInContext($INPUT, ...)
+          - pattern: $VM.runInThisContext($INPUT, ...)
+          - pattern: $VM.compileFunction($INPUT, ...)
+          - pattern: new vm.Script($INPUT, ...)
+          - pattern: $P.evaluate(`...${$INPUT}...`, ...)
+          - pattern: $W.executeJavaScript(`...${$INPUT}...`, ...)
       - pattern-not: eval("...")
       - pattern-not: new Function("...")
+      - pattern-not: Function("...")
     message: Code is executed from a variable. If a user controls it, they control the process.
     languages: [javascript, typescript]
     severity: ERROR
@@ -122,6 +218,14 @@ rules:
       - pattern: $RES.header("Access-Control-Allow-Origin", "*")
       - pattern: $HEADERS.set("Access-Control-Allow-Origin", "*")
       - pattern: '({ ..., "Access-Control-Allow-Origin": "*", ... })'
+      # With no options the cors packages allow every origin.
+      - pattern: cors()
+      - pattern: $APP.enableCors()
+      - pattern: 'cors({ ..., origin: "*", ... })'
+      # true, or echoing the header back, also allows every origin.
+      - pattern: 'cors({ ..., origin: true, ... })'
+      - pattern: $RES.setHeader("Access-Control-Allow-Origin", $REQ.headers.origin)
+      - pattern: $RES.header("Access-Control-Allow-Origin", $REQ.headers.origin)
     message: CORS allows every origin, so any website can read this response. List the origins you trust.
     languages: [javascript, typescript]
     severity: WARNING

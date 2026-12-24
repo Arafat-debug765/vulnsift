@@ -4,6 +4,7 @@
  *   npm run benchmark                Semgrep rules only. Free.
  *   npm run benchmark -- --since 2026-07-01      Only cases published from this date, the held-out set.
  *   npm run benchmark -- --cases dev-cases.json  The older cases the rules are written against.
+ *   npm run benchmark -- --cases app-cases.json  Vulnerabilities in applications.
  *   npm run benchmark -- --sheet     Also write labels.json, the alerts to label by hand. Free.
  *   npm run benchmark -- --estimate  Also print what --review would cost. Free.
  *   npm run benchmark -- --review    Also send the alerts to Claude. PAID.
@@ -17,7 +18,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { collectCandidates } from '../skills/vulnsift/scripts/scan.mjs';
 import { reviewFinding } from '../src/scanner/claude';
-import { buildFindingPrompt, systemPrompt } from '../src/scanner/prompt';
+import { buildFindingPrompt, reviewContext, systemPrompt } from '../src/scanner/prompt';
 import type { SemgrepFinding } from '../src/scanner/types';
 import { CLASSES, classesOf, findsBug, wilson, type BenchmarkCase } from './score';
 
@@ -35,6 +36,7 @@ interface Found {
   finding: SemgrepFinding;
   context: string;
 }
+type Verdict = 'real' | 'false_alarm' | 'unsure' | 'failed';
 interface Label {
   url: string;
   id: string;
@@ -75,9 +77,9 @@ async function alerts(cases: BenchmarkCase[], side: Side): Promise<Found[]> {
   });
   for (const w of warnings) console.error(`Warning (${side}): ${w}`);
   const byId = new Map(cases.map((c) => [c.id, c]));
-  return candidates.map(({ file, code, context, ...rest }) => {
+  return candidates.map(({ file, code, context, scope, related, unseen, ...rest }) => {
     const [id, ...parts] = file.split(path.sep);
-    return { c: byId.get(id)!, finding: { ...rest, filePath: parts.join('/'), codeSnippet: code }, context };
+    return { c: byId.get(id)!, finding: { ...rest, filePath: parts.join('/'), codeSnippet: code }, context: reviewContext({ context, scope, related, unseen }) };
   });
 }
 
@@ -159,32 +161,36 @@ async function main(): Promise<void> {
   }
   if (!values.review) return;
 
-  const verdicts = new Map<Found, boolean | null>();
+  const verdicts = new Map<Found, { verdict: Verdict; explanation: string }>();
+  const said = (f: Found, v: Verdict) => verdicts.get(f)?.verdict === v;
   const tokens = { input: 0, output: 0 };
   await pool([...bugs, ...labels.map((l) => l.found)], 4, async (f) => {
     try {
       const { reviewed, usage } = await reviewFinding(f.finding, f.context);
-      verdicts.set(f, reviewed.unreviewed ? null : reviewed.confirmed);
+      const verdict = reviewed.unreviewed ? 'failed' : reviewed.unsure ? 'unsure' : reviewed.confirmed ? 'real' : 'false_alarm';
+      verdicts.set(f, { verdict, explanation: reviewed.llmExplanation });
       tokens.input += usage.input;
       tokens.output += usage.output;
     } catch (err) {
       console.error(`Review failed for ${f.c.id}: ${(err as Error).message}`);
-      verdicts.set(f, null);
+      verdicts.set(f, { verdict: 'failed', explanation: '' });
     }
   });
   const bugCases = [...new Set(bugs.map((b) => b.c))];
-  const kept = bugCases.filter((c) => bugs.some((b) => b.c === c && verdicts.get(b) === true));
+  const kept = bugCases.filter((c) => bugs.some((b) => b.c === c && said(b, 'real')));
+  const asked = bugCases.filter((c) => !kept.includes(c) && bugs.some((b) => b.c === c && said(b, 'unsure')));
   const noise = labels.filter((l) => !l.real);
   const real = labels.filter((l) => l.real);
   console.log('\nClaude review\n');
   console.log(`  Published bugs still reported      ${rate(kept.length, bugCases.length)}`);
-  console.log(`  Hand-labelled real issues kept     ${rate(real.filter((l) => verdicts.get(l.found) === true).length, real.length)}`);
-  console.log(`  Hand-labelled false alarms removed ${rate(noise.filter((l) => verdicts.get(l.found) === false).length, noise.length)}`);
-  console.log(`  No verdict                         ${[...verdicts.values()].filter((v) => v === null).length}`);
+  console.log(`  Published bugs marked unsure       ${rate(asked.length, bugCases.length)}`);
+  console.log(`  Hand-labelled real issues kept     ${rate(real.filter((l) => said(l.found, 'real')).length, real.length)}`);
+  console.log(`  Hand-labelled false alarms removed ${rate(noise.filter((l) => said(l.found, 'false_alarm')).length, noise.length)}`);
+  console.log(`  Alerts with no verdict             ${bugs.concat(labels.map((l) => l.found)).filter((f) => said(f, 'failed')).length}`);
   console.log(`  Tokens                             ${tokens.input} input + ${tokens.output} output`);
   await fs.writeFile(
     path.join(DIR, 'review-results.json'),
-    JSON.stringify([...verdicts].map(([f, confirmed]) => ({ id: f.c.id, ruleId: f.finding.ruleId, path: f.finding.filePath, startLine: f.finding.startLine, confirmed })), null, 2) + '\n',
+    JSON.stringify([...verdicts].map(([f, v]) => ({ id: f.c.id, ruleId: f.finding.ruleId, path: f.finding.filePath, startLine: f.finding.startLine, ...v })), null, 2) + '\n',
   );
 }
 

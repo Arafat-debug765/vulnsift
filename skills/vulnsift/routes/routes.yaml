@@ -1,0 +1,74 @@
+# Not findings: every place a request enters the app. Used by `scan.mjs --routes`.
+rules:
+  - id: route
+    pattern-either:
+      # Next.js route handlers
+      - patterns:
+          - pattern-either:
+              - pattern: 'export async function $METHOD(...) { ... }'
+              - pattern: 'export function $METHOD(...) { ... }'
+              - pattern: export const $METHOD = $HANDLER
+          - metavariable-regex:
+              metavariable: $METHOD
+              regex: '^(GET|POST|PUT|DELETE|PATCH)$'
+      # Express, Fastify, Hono and Koa. The path tells these apart from map.get("key").
+      - patterns:
+          - pattern: $APP.$VERB($PATH, ..., $HANDLER)
+          - metavariable-regex:
+              metavariable: $VERB
+              regex: '^(get|post|put|patch|delete|all)$'
+          - metavariable-regex:
+              metavariable: $PATH
+              regex: '^[''"`](/|\$\{).*'
+          - metavariable-regex:
+              metavariable: $APP
+              regex: '(?i).*(app|router|route|server|fastify|api|hono)\w*$'
+      # tRPC
+      - patterns:
+          - pattern: $PROC.$KIND(...)
+          - metavariable-regex:
+              metavariable: $PROC
+              regex: '(?s)^\w*[pP]rocedure\b.*'
+          - metavariable-regex:
+              metavariable: $KIND
+              regex: '^(query|mutation|subscription)$'
+      # Next.js pages API
+      - patterns:
+          - pattern-either:
+              - pattern: 'export default async function $H($REQ, $RES, ...) { ... }'
+              - pattern: 'export default function $H($REQ, $RES, ...) { ... }'
+          - metavariable-regex:
+              metavariable: $RES
+              regex: '^_?(res|response)$'
+      # Server actions
+      - patterns:
+          - pattern-either:
+              - pattern: 'export async function $ACTION(...) { ... }'
+              - pattern: 'export const $ACTION = async (...) => { ... }'
+          - pattern-inside: |
+              'use server';
+              ...
+      # Meteor
+      - pattern: Meteor.publish(...)
+      - pattern: 'Meteor.methods({ ... })'
+    message: Request handler.
+    languages: [javascript, typescript]
+    severity: INFO
+    metadata: { category: route }
+
+  - id: nest-route
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @$HTTP(...)
+              $NAME(...) { ... }
+          - pattern: |
+              @$HTTP(...)
+              async $NAME(...) { ... }
+      - metavariable-regex:
+          metavariable: $HTTP
+          regex: '^(Get|Post|Put|Patch|Delete|All)$'
+    message: Request handler.
+    languages: [typescript]
+    severity: INFO
+    metadata: { category: route }

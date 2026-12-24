@@ -17,6 +17,7 @@ CLI, Action, webhook ──▶ src/scanner ──▶ scan.mjs ──▶ candidat
 
 - **Scanning:** `skills/vulnsift/scripts/scan.mjs`. It has no dependencies, so the skill folder works when copied alone. `src/scanner` imports it.
 - **Rules:** `skills/vulnsift/rules/`
+- **Helper lookup:** `skills/vulnsift/scripts/related.mjs` adds the enclosing function and the project code it calls, so the reviewer does not have to trust a name
 - **Review criteria:** `skills/vulnsift/references/review-criteria.md`. The skill tells the agent to read it, and `src/scanner/prompt.ts` puts the same file in Claude's system prompt.
 
 ## Security model
@@ -33,6 +34,8 @@ The scanned code is untrusted. Someone may open a pull request to attack the sca
 | Put links, HTML or mentions in the bot's comment | File names and model text are neutralised. Fixes go in code blocks. |
 | Leak a found secret into the comment | Known key formats are masked before the code goes to Claude or into output. |
 | Run up costs | Limits on reviews per scan, scans per month, and time. |
+
+**Unsettled is not safe.** When the answer depends on code Claude was not shown, it answers "unsure" and the finding is listed for a person.
 
 **A failed check is never reported as clean.** If Claude fails, refuses or gives an unusable answer, or Semgrep skips a file, the result says so and the CLI exits with code 2.
 

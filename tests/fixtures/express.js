@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const db = require('./db');
 const app = require('express')();
 
+// ruleid: route-without-auth
 app.get('/user', async (req, res) => {
   // ruleid: raw-sql-with-user-input
   const rows = await db.query(`SELECT * FROM users WHERE name = '${req.query.name}'`);
@@ -22,6 +23,7 @@ app.get('/ping', (req, res) => {
   eval(req.query.code);
 });
 
+// ruleid: route-without-auth
 app.get('/go', (req, res) => {
   // ruleid: open-redirect
   res.redirect(req.query.next);
@@ -46,6 +48,7 @@ app.get('/login', (req, res) => {
 const TABLE = 'audit_log';
 // ruleid: raw-sql-with-user-input
 const count = () => db.query(`SELECT COUNT(*) FROM ${process.env.T || TABLE}`);
+// ruleid: route-without-auth
 app.get('/orders', async (req, res) => {
   const sql = `SELECT * FROM orders WHERE status = ${req.query.status}`;
   // ruleid: sql-built-in-variable
@@ -80,6 +83,7 @@ async function notify(hook, body) {
   await axios.post(hook.webhookUrl, body);
 }
 
+// ruleid: route-without-auth
 app.get('/repo', async (req, res) => {
   // The host is fixed, so the user cannot point these elsewhere.
   await fetch(`https://api.github.com/repos/${req.query.repo}`);

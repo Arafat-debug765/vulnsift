@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { collectCandidates } from '../../skills/vulnsift/scripts/scan.mjs';
 import { reviewFinding, type Review } from './claude';
+import { reviewContext } from './prompt';
 import type { ReviewedFinding, ScanInput, ScanResult, SemgrepFinding } from './types';
 
 const RULES_DIR = path.join(process.cwd(), 'skills', 'vulnsift', 'rules');
@@ -39,14 +40,14 @@ export async function scan(input: ScanInput, review: Reviewer = reviewFinding): 
     Array.from({ length: CONCURRENCY }, async () => {
       while (next < candidates.length) {
         const i = next++;
-        const { file, code, context, ...rest } = candidates[i];
+        const { file, code, context, scope, related, unseen, ...rest } = candidates[i];
         const finding: SemgrepFinding = { ...rest, filePath: file, codeSnippet: code };
         if (i >= limit) {
           findings[i] = unreviewed(finding, `Not reviewed: over the limit of ${limit} reviews per scan.`);
           continue;
         }
         try {
-          const result = await review(finding, context);
+          const result = await review(finding, reviewContext({ context, scope, related, unseen }));
           findings[i] = result.reviewed;
           tokensUsed.input += result.usage.input;
           tokensUsed.output += result.usage.output;
@@ -61,6 +62,7 @@ export async function scan(input: ScanInput, review: Reviewer = reviewFinding): 
 
   const confirmed = findings.filter((f) => f.confirmed).length;
   const skipped = findings.filter((f) => f.unreviewed).length;
+  const unsure = findings.filter((f) => f.unsure).length;
   const real = await fs.realpath(input.target);
   return {
     root: (await fs.stat(real)).isFile() ? path.dirname(real) : real,
@@ -70,7 +72,8 @@ export async function scan(input: ScanInput, review: Reviewer = reviewFinding): 
       filesScanned,
       semgrepFindings: findings.length,
       confirmedFindings: confirmed,
-      falsePositives: findings.length - confirmed - skipped,
+      falsePositives: findings.length - confirmed - skipped - unsure,
+      unsure,
       unreviewed: skipped,
       durationMs: Date.now() - startedAt,
       tokensUsed,

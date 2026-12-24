@@ -21,18 +21,27 @@ rules:
           - pattern-either:
               - pattern: fetch($TARGET, ...)
               - pattern: axios($TARGET, ...)
-              - pattern: axios.$VERB($TARGET, ...)
+              - patterns:
+                  - pattern: axios.$VERB($TARGET, ...)
+                  - metavariable-regex: { metavariable: $VERB, regex: '^(get|post|put|patch|delete|head|options|request|stream)$' }
               - pattern: 'axios({ ..., url: $TARGET, ... })'
               - pattern: 'axios.request({ ..., url: $TARGET, ... })'
               - pattern: got($TARGET, ...)
-              - pattern: got.$VERB($TARGET, ...)
+              - patterns:
+                  - pattern: got.$VERB($TARGET, ...)
+                  - metavariable-regex: { metavariable: $VERB, regex: '^(get|post|put|patch|delete|head|options|request|stream)$' }
               - pattern: undici.request($TARGET, ...)
               - pattern: http.get($TARGET, ...)
               - pattern: https.get($TARGET, ...)
               - pattern: http.request($TARGET, ...)
               - pattern: https.request($TARGET, ...)
               - pattern: $PAGE.goto($TARGET, ...)
-          - pattern-not: axios.getUri(...)
+              - pattern: nodeFetch($TARGET, ...)
+              - pattern: needle($VERB, $TARGET, ...)
+              - pattern: ky($TARGET, ...)
+              - patterns:
+                  - pattern: superagent.$VERB($TARGET, ...)
+                  - metavariable-regex: { metavariable: $VERB, regex: '^(get|post|put|patch|delete|head|options|request|stream)$' }
           # A fixed host or a relative path cannot be pointed elsewhere.
           - metavariable-regex:
               metavariable: $TARGET
@@ -53,6 +62,10 @@ rules:
               - pattern: 'function $F(..., $URL: $T, ...) { ... }'
               - pattern: (..., $URL, ...) => { ... }
               - pattern: '(..., $URL: $T, ...) => { ... }'
+              - pattern: 'function $F({ ..., $URL, ... }) { ... }'
+              - pattern: 'function $F({ ..., $URL, ... }: $T) { ... }'
+              - pattern: '({ ..., $URL, ... }) => { ... }'
+              - pattern: '({ ..., $URL, ... }: $T) => { ... }'
           - metavariable-regex:
               metavariable: $URL
               regex: '(?i)^\w*(url|uri|href)$'
@@ -61,24 +74,39 @@ rules:
           - pattern: $OBJ.$PROP
           - metavariable-regex:
               metavariable: $PROP
-              regex: '(?i)^(webhook|callback|target|image|avatar|remote|feed|download|external)_?ur[li]$'
+              regex: '(?i)^(webhook|callback|target|image|avatar|remote|feed|download|external|file|media|source|logo|icon)_?ur[li]$'
+      # Not request.url, which is the address of this server.
+      - patterns:
+          - pattern: $OBJ.url
+          - metavariable-regex:
+              metavariable: $OBJ
+              regex: '(?i)^(input|data|body|payload|options|opts|params|config|webhook|hook|item|feed|source|image|attachment|integration|server|endpoint)$'
     pattern-sinks:
       - patterns:
           - pattern-either:
               - pattern: fetch($TARGET, ...)
               - pattern: axios($TARGET, ...)
-              - pattern: axios.$VERB($TARGET, ...)
+              - patterns:
+                  - pattern: axios.$VERB($TARGET, ...)
+                  - metavariable-regex: { metavariable: $VERB, regex: '^(get|post|put|patch|delete|head|options|request|stream)$' }
               - pattern: 'axios({ ..., url: $TARGET, ... })'
               - pattern: 'axios.request({ ..., url: $TARGET, ... })'
               - pattern: got($TARGET, ...)
-              - pattern: got.$VERB($TARGET, ...)
+              - patterns:
+                  - pattern: got.$VERB($TARGET, ...)
+                  - metavariable-regex: { metavariable: $VERB, regex: '^(get|post|put|patch|delete|head|options|request|stream)$' }
               - pattern: undici.request($TARGET, ...)
               - pattern: http.get($TARGET, ...)
               - pattern: https.get($TARGET, ...)
               - pattern: http.request($TARGET, ...)
               - pattern: https.request($TARGET, ...)
               - pattern: $PAGE.goto($TARGET, ...)
-          - pattern-not: axios.getUri(...)
+              - pattern: nodeFetch($TARGET, ...)
+              - pattern: needle($VERB, $TARGET, ...)
+              - pattern: ky($TARGET, ...)
+              - patterns:
+                  - pattern: superagent.$VERB($TARGET, ...)
+                  - metavariable-regex: { metavariable: $VERB, regex: '^(get|post|put|patch|delete|head|options|request|stream)$' }
           # A fixed host or a relative path cannot be pointed elsewhere.
           - metavariable-regex:
               metavariable: $TARGET
@@ -104,14 +132,73 @@ rules:
       - pattern: searchParams.get(...)
       - pattern: await params
       - pattern: params.$FIELD
+      - pattern: input.$FIELD
+      - pattern: ctx.params
     pattern-sinks:
       - patterns:
           - pattern-either:
-              - pattern: '$DB.$MODEL.$OP({ ..., where: { id: $ID }, ... })'
+              - patterns:
+                  - pattern: '$DB.$MODEL.$OP({ ..., where: { $KEY: $ID }, ... })'
+                  - metavariable-regex: { metavariable: $KEY, regex: '^(?!(user|author|owner|account|tenant|org|organization|team|workspace|member)Id$)(id|_id|uuid|slug|[a-z]\w*Id)$' }
+              - patterns:
+                  - pattern-either:
+                      - pattern: '$MODEL.$OP({ $KEY: $ID }, ...)'
+                      - pattern: '$MODEL.$OP({ where: { $KEY: $ID }, ... }, ...)'
+                  - metavariable-regex: { metavariable: $KEY, regex: '^(?!(user|author|owner|account|tenant|org|organization|team|workspace|member)Id$)(id|_id|uuid|[a-z]\w*Id)$' }
+                  - metavariable-regex: { metavariable: $OP, regex: '^(findOne|findOneBy|findOneOrFail|findFirst|findUnique|findOneAndUpdate|findOneAndDelete|deleteOne|updateOne|delete|update|destroy|remove)$' }
+              - patterns:
+                  - pattern: $MODEL.$OP($ID, ...)
+                  - metavariable-regex: { metavariable: $OP, regex: '^(findById|findByPk|findByIdAndUpdate|findByIdAndDelete|findByIdAndRemove)$' }
               - pattern: $QUERY.eq("id", $ID)
-          - pattern-not: '$DB.$MODEL.$OP({ ..., where: { id: $ID, $OTHER: $V, ... }, ... })'
+              - pattern: $QUERY.where(eq($TABLE.id, $ID))
+          # A second condition usually ties the record to its owner.
+          - pattern-not: '$DB.$MODEL.$OP({ ..., where: { $K1: $V1, $K2: $V2, ... }, ... })'
+          - pattern-not: '$MODEL.$OP({ where: { $K1: $V1, $K2: $V2, ... }, ... }, ...)'
+          - pattern-not: '$MODEL.$OP({ $K1: $V1, $K2: $V2, ... }, ...)'
           - focus-metavariable: $ID
     message: Record looked up by an ID from the request with no visible ownership check. Add the signed-in user's ID to the filter.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: idor }
+
+  # Service functions: the caller passes only an ID, so the owner is never checked here.
+  - id: idor-id-parameter
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: function $F($P) { ... }
+              - pattern: 'function $F($P: $T) { ... }'
+              - pattern: ($P) => { ... }
+              - pattern: '($P: $T) => { ... }'
+          - metavariable-regex:
+              metavariable: $P
+              regex: '^(id|_id|[a-z]\w*Id)$'
+          - focus-metavariable: $P
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern: '$DB.$MODEL.$OP({ ..., where: { $KEY: $ID }, ... })'
+                  - metavariable-regex: { metavariable: $KEY, regex: '^(?!(user|author|owner|account|tenant|org|organization|team|workspace|member)Id$)(id|_id|uuid|slug|[a-z]\w*Id)$' }
+              - patterns:
+                  - pattern-either:
+                      - pattern: '$MODEL.$OP({ $KEY: $ID }, ...)'
+                      - pattern: '$MODEL.$OP({ where: { $KEY: $ID }, ... }, ...)'
+                  - metavariable-regex: { metavariable: $KEY, regex: '^(?!(user|author|owner|account|tenant|org|organization|team|workspace|member)Id$)(id|_id|uuid|[a-z]\w*Id)$' }
+                  - metavariable-regex: { metavariable: $OP, regex: '^(findOne|findOneBy|findOneOrFail|findFirst|findUnique|findOneAndUpdate|findOneAndDelete|deleteOne|updateOne|delete|update|destroy|remove)$' }
+              - patterns:
+                  - pattern: $MODEL.$OP($ID, ...)
+                  - metavariable-regex: { metavariable: $OP, regex: '^(findById|findByPk|findByIdAndUpdate|findByIdAndDelete|findByIdAndRemove)$' }
+              - pattern: $QUERY.eq("id", $ID)
+              - pattern: $QUERY.where(eq($TABLE.id, $ID))
+          # A second condition usually ties the record to its owner.
+          - pattern-not: '$DB.$MODEL.$OP({ ..., where: { $K1: $V1, $K2: $V2, ... }, ... })'
+          - pattern-not: '$MODEL.$OP({ where: { $K1: $V1, $K2: $V2, ... }, ... }, ...)'
+          - pattern-not: '$MODEL.$OP({ $K1: $V1, $K2: $V2, ... }, ...)'
+          - focus-metavariable: $ID
+          - metavariable-regex: { metavariable: $OP, regex: '(?i)(update|delete|destroy|remove)' }
+    message: Record changed or deleted by ID alone, with no owner passed in. Check that every caller verifies ownership, or add the owner to the filter.
     languages: [javascript, typescript]
     severity: WARNING
     metadata: { category: idor }
@@ -128,14 +215,54 @@ rules:
       - pattern: searchParams.get(...)
       - pattern: await params
       - pattern: params.$FIELD
+      - pattern: $REQ.headers
+      - pattern: $REQ.originalUrl
+      - pattern: $REQ.raw.url
+      - pattern: $C.get("Referrer")
+      - pattern: $C.get("Referer")
+      - pattern: $C.req.query(...)
+      - patterns:
+          - pattern: $REQ.url
+          - metavariable-regex: { metavariable: $REQ, regex: '^(req|request|ctx)$' }
+      - patterns:
+          - pattern: $X.get($NAME)
+          - metavariable-regex: { metavariable: $NAME, regex: '(?i)^[''"](redirect\w*|return\w*|next|callback\w*|continue|goto|from|relaystate)[''"]$' }
     pattern-sinks:
       - patterns:
           - pattern-either:
               - pattern: $RES.redirect($TARGET, ...)
               - pattern: $RES.redirect($CODE, $TARGET)
               - pattern: redirect($TARGET, ...)
+              - pattern: $RES.setHeader("Location", $TARGET)
+              - pattern: $RES.header("Location", $TARGET)
+              - pattern: $RES.set("Location", $TARGET)
+              - pattern: '$RES.writeHead($CODE, { ..., Location: $TARGET, ... })'
+              - pattern: window.location.href = $TARGET
+              - pattern: window.location = $TARGET
+              - pattern: location.href = $TARGET
+              - pattern: window.location.assign($TARGET)
+              - pattern: window.location.replace($TARGET)
+              - pattern: router.push($TARGET, ...)
+              - pattern: router.replace($TARGET, ...)
+              - pattern: navigate($TARGET, ...)
+          # A fixed host or a fixed first path segment cannot be pointed elsewhere.
+          - metavariable-regex:
+              metavariable: $TARGET
+              regex: '^(?![`''"](https?://[^`''"$/]+/|/[\w-])).*'
           - focus-metavariable: $TARGET
     message: Redirect target comes from the user, which attackers use for phishing. Allow only relative paths or known hosts.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: ssrf }
+
+  # https://good.com.evil.com starts with https://good.com
+  - id: open-redirect-prefix-check
+    patterns:
+      - pattern: $URL.startsWith($BASE)
+      - metavariable-regex:
+          metavariable: $BASE
+          regex: '(?i)^[\w.]*(baseurl|base_url|origin|siteurl|appurl|allowedurl|trustedurl|allowedhost|hostname)(\.toLowerCase\(\))?$'
+    message: A URL is trusted because it starts with an allowed address. https://good.com.evil.com passes that check. Parse it and compare the origin.
     languages: [javascript, typescript]
     severity: WARNING
     metadata: { category: ssrf }

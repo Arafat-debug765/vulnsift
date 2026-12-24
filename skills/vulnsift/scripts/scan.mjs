@@ -14,6 +14,7 @@ import { realpathSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { relatedCode } from './related.mjs';
 
 const CONTEXT_LINES = 8;
 const FILES_PER_RUN = 500; // keeps argv under the OS limit
@@ -32,6 +33,9 @@ const SEMGREP_TIMEOUT_MS = 10 * 60_000;
  * @property {number} endLine
  * @property {string} code       The flagged lines, secrets masked.
  * @property {string} context    Flagged lines plus surroundings, secrets masked.
+ * @property {string} scope      The whole function around the match, secrets masked.
+ * @property {import('./related.mjs').Helper[]} related  Project code the function relies on.
+ * @property {string[]} unseen   Project helpers it uses whose code is not in `related`.
  */
 
 /**
@@ -69,6 +73,16 @@ const SECRET_PATTERNS = [
  */
 export function redactSecrets(text) {
   return SECRET_PATTERNS.reduce((t, [re, to]) => t.replace(re, to), text);
+}
+
+/**
+ * Mask a whole file at once, so a key spanning several lines is masked in full.
+ * @param {string} text
+ */
+function maskedLines(text) {
+  const lines = text.split('\n');
+  const masked = redactSecrets(text).split('\n');
+  return masked.length === lines.length ? masked : lines.map(redactSecrets);
 }
 
 /** Semgrep gets only what it needs, never API keys or tokens. */
@@ -191,21 +205,26 @@ export async function collectCandidates({ target, files, rulesDir }) {
     warnings.push(`${missed.length} file(s) were skipped by Semgrep: ${shown}${missed.length > 5 ? ', …' : ''}`);
   }
 
+  /** @type {Map<string, Promise<string[]>>} */ const sources = new Map();
+  const read = (/** @type {string} */ file) => {
+    const lines = sources.get(file) ?? fs.readFile(file, 'utf8').then(maskedLines);
+    sources.set(file, lines);
+    return lines;
+  };
   /** @type {Map<string, Candidate>} */ const candidates = new Map();
   for (const r of results) {
     const full = await resolveInsideRoot(base, path.resolve(base, r.path));
     if (!full) continue;
     // Semgrep's own `extra.lines` is "requires login" when logged out, so read the file.
-    const lines = (await fs.readFile(full, 'utf8')).split('\n');
+    const source = await read(full);
     const [start, end] = [r.start.line, r.end.line];
     const ruleId = String(r.check_id).split('.').pop() ?? '';
     const file = path.relative(base, full);
-    // Mask before slicing, so a key spanning several lines is masked in full.
-    const masked = redactSecrets(lines.join('\n')).split('\n');
-    const source = masked.length === lines.length ? masked : lines.map(redactSecrets);
+    const category = r.extra.metadata?.category ?? 'other';
+    const access = category === 'auth' || category === 'idor';
     candidates.set(`${ruleId}:${file}:${start}`, {
       ruleId,
-      category: r.extra.metadata?.category ?? 'other',
+      category,
       severity: mapSeverity(r.extra.severity),
       message: String(r.extra.message).trim(),
       file,
@@ -213,6 +232,7 @@ export async function collectCandidates({ target, files, rulesDir }) {
       endLine: end,
       code: source.slice(start - 1, end).join('\n'),
       context: source.slice(Math.max(0, start - 1 - CONTEXT_LINES), end + CONTEXT_LINES).join('\n'),
+      ...(await relatedCode({ root: base, file: full, start: start - 1, end: end - 1, access, read })),
     });
   }
   const sorted = [...candidates.values()].sort(
@@ -241,11 +261,35 @@ export async function changedSince(target, base) {
   return [...new Set([...tracked, ...untracked])];
 }
 
-const HELP = `Usage: node scan.mjs [path] [--diff <git-ref>] [--max <n>]
+// A name match. It only helps to order the work; the reviewer reads the check itself.
+const POSSIBLE_CHECK = /\b\w*(?:auth|session|permission|guard|isadmin|requireuser|currentuser|protected|verif|token)\w*/i;
+
+/**
+ * Every place a request enters the app. Rules cannot see a missing ownership
+ * check, so the reviewer goes through this list.
+ * @param {{ target: string, files?: string[], routesDir: string }} args
+ */
+export async function listRoutes({ target, files, routesDir }) {
+  const { candidates, warnings } = await collectCandidates({ target, files, rulesDir: routesDir });
+  const routes = candidates.map((c) => {
+    const lines = c.code.split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l));
+    return {
+      file: c.file,
+      line: c.startLine,
+      endLine: c.endLine,
+      code: (lines[0] ?? '').trim().slice(0, 160),
+      possibleCheck: lines.join('\n').match(POSSIBLE_CHECK)?.[0] ?? null,
+    };
+  });
+  return { routes, warnings };
+}
+
+const HELP = `Usage: node scan.mjs [path] [--diff <git-ref>] [--max <n>] [--routes]
 
   path            Folder or file to scan (default: current folder)
   --diff <ref>    Only files changed since <ref>, e.g. HEAD or origin/main
-  --max <n>       Print at most n candidates (default: 50)
+  --max <n>       Print at most n results (default: 50 candidates or 200 routes)
+  --routes        List every request handler instead, to review access checks
 
 Prints JSON. Exit code 0 = scan ran (with or without candidates), 1 = failed.`;
 
@@ -253,21 +297,30 @@ async function main() {
   const { parseArgs } = await import('node:util');
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { diff: { type: 'string' }, max: { type: 'string', default: '50' }, help: { type: 'boolean', short: 'h' } },
+    options: { diff: { type: 'string' }, max: { type: 'string' }, routes: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
   });
   if (values.help) return console.log(HELP);
-  const max = Number(values.max);
+  const max = Number(values.max ?? (values.routes ? 200 : 50));
   if (!Number.isInteger(max) || max < 1) throw new Error('--max must be a positive whole number.');
   if (positionals.length > 1) throw new Error('Give one path only.');
 
   const target = path.resolve(positionals[0] ?? '.');
   const rulesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'rules');
   const files = values.diff === undefined ? undefined : await changedSince(target, values.diff);
+  if (values.routes) {
+    const { routes, warnings } = await listRoutes({ target, files, routesDir: path.join(rulesDir, '..', 'routes') });
+    if (routes.length > max) warnings.push(`Showing ${max} of ${routes.length} routes. Raise --max to see the rest.`);
+    console.log(JSON.stringify({ target, totalRoutes: routes.length, warnings, routes: routes.slice(0, max) }, null, 2));
+    return;
+  }
   const { candidates, filesScanned, warnings } = await collectCandidates({ target, files, rulesDir });
   if (candidates.length > max) warnings.push(`Showing ${max} of ${candidates.length} candidates. Raise --max to see the rest.`);
   console.log(JSON.stringify({
     target, filesScanned, totalCandidates: candidates.length, warnings,
-    candidates: candidates.slice(0, max).map(({ code: _code, ...c }) => c),
+    // An agent can open files itself, so it gets locations instead of code.
+    candidates: candidates.slice(0, max).map(({ code: _code, scope: _scope, related, ...c }) => ({
+      ...c, related: related.map((r) => `${r.name} (${r.file}:${r.line})`),
+    })),
   }, null, 2));
 }
 

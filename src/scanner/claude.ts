@@ -49,7 +49,7 @@ function noVerdict(finding: SemgrepFinding, reason: string): ReviewedFinding {
   return { ...finding, confirmed: false, unreviewed: true, confidence: 'low', llmExplanation: `Not reviewed: ${reason}.` };
 }
 
-type Verdict = Pick<ReviewedFinding, 'confirmed' | 'confidence' | 'llmExplanation' | 'suggestedFix'>;
+type Verdict = Pick<ReviewedFinding, 'confirmed' | 'unsure' | 'confidence' | 'llmExplanation' | 'suggestedFix'>;
 
 /** Null when the reply is not a usable verdict; callers must not read that as "safe". */
 export function parseVerdict(raw: string): Verdict | null {
@@ -60,9 +60,10 @@ export function parseVerdict(raw: string): Verdict | null {
   } catch {
     return null;
   }
-  if (typeof parsed?.confirmed !== 'boolean') return null; // Boolean("false") is true
+  if (!['real', 'false_alarm', 'unsure'].includes(parsed?.verdict)) return null;
   return {
-    confirmed: parsed.confirmed,
+    confirmed: parsed.verdict === 'real',
+    ...(parsed.verdict === 'unsure' && { unsure: true }),
     confidence: ['high', 'medium', 'low'].includes(parsed.confidence) ? parsed.confidence : 'low',
     llmExplanation: typeof parsed.explanation === 'string' ? parsed.explanation : '',
     suggestedFix: typeof parsed.suggestedFix === 'string' && parsed.suggestedFix.trim() ? parsed.suggestedFix : undefined,

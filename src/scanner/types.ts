@@ -24,6 +24,8 @@ export interface ReviewedFinding extends SemgrepFinding {
    * reported, so a failed review cannot look like a clean scan.
    */
   unreviewed?: boolean;
+  /** True when the answer depends on code Claude was not shown. A person must check it. */
+  unsure?: boolean;
   llmExplanation: string;
   suggestedFix?: string;
   confidence: 'high' | 'medium' | 'low';
@@ -48,6 +50,7 @@ export interface ScanResult {
     confirmedFindings: number;
     falsePositives: number;
     unreviewed?: number;
+    unsure?: number;
     durationMs: number;
     tokensUsed: { input: number; output: number };
   };

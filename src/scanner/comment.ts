@@ -52,14 +52,23 @@ function renderGaps(result: ScanResult): string {
   return lines.length ? `\n\n**⚠️ Incomplete scan. Check these by hand:**\n\n${lines.slice(0, 40).join('\n')}` : '';
 }
 
+/** The answer depends on code Claude could not see, so a person decides. */
+function renderUnsure(result: ScanResult): string {
+  const unsure = result.findings.filter((f) => f.unsure);
+  const lines = unsure.slice(0, 10).map((f) => `- ${safeText(f.filePath, 300)}:${f.startLine} (${safeText(f.ruleId)}): ${safeText(f.llmExplanation, 300)}`);
+  if (unsure.length > 10) lines.push(`- …and ${unsure.length - 10} more`);
+  return lines.length ? `\n\n**Not settled by the code shown. Please check:**\n\n${lines.join('\n')}` : '';
+}
+
 /** Render a scan as one PR comment. */
 export function renderComment(result: ScanResult): string {
   const { stats } = result;
-  const gaps = renderGaps(result);
+  const incomplete = renderGaps(result);
+  const gaps = renderUnsure(result) + incomplete;
   const findings = SEVERITIES.flatMap((s) => result.findings.filter((f) => f.confirmed && f.severity === s));
 
   if (findings.length === 0) {
-    const title = gaps ? 'Security review: incomplete' : 'Security review';
+    const title = incomplete ? 'Security review: incomplete' : 'Security review';
     return `${COMMENT_MARKER}
 ### 🛡️ ${title}
 
