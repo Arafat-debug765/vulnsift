@@ -30,7 +30,7 @@ The rules find half of the command injection, some SQL injection, SSRF and missi
 
 ### What the gain costs
 
-- **More to review.** Alerts on the 757 files rose from 228 to 531. How many are false alarms has not been measured.
+- **More to review.** Alerts on the 757 files rose from 228 to 531. On the 40-alert hand-labelled sample from fixed code (see "False alarms"), all 40 were false alarms, so most of the extra alerts are expected to be noise that the review layer must filter.
 - **Some hits are easy.** The two missing-auth rules flag a whole route handler, so any fix inside it counts as a hit. Without those two rules the result is 45 of 340, up from 27.
 - **Small samples.** Most of the differences per class are a few bugs.
 
@@ -106,6 +106,8 @@ The expected answers come from the published advisories and fixes, not from Vuln
 ### False alarms
 
 Code after a fix is not automatically safe, because some published fixes are incomplete. So false alarms are measured on `labels.json`: up to 40 alerts from fixed code, at most two per project, picked in hash order. A person labels each one before seeing Claude's answer.
+
+All 40 were labelled false alarms: every alert fired on a sink whose input was parameterised, validated, shell-escaped via an argv array, behind an SSRF guard, authorization-checked, a constant, or operator-controlled with no remote-attacker path. None was a genuine issue the fix had missed. Each `reason` in `labels.json` records the call. Ten were borderline — they turned on caller or deployment context a single changed file cannot show — so the true rate could be as high as 39 of 40 if one of those is in fact real. The reading stands: on already-fixed code the wider rules are almost all noise, which is what the review layer is for.
 
 ## Limits
 

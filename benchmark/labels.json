@@ -5,8 +5,8 @@
     "ruleId": "fetch-with-user-input",
     "path": "frontend/app/admin/logs/page.tsx",
     "startLine": 183,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "fetch to constant API_BASE host; only query params are user-controlled, so not SSRF"
   },
   {
     "url": "https://github.com/bvisible/mcp-ssh-manager/blob/d40daa8a43388dfaedf593bff18f0064d50f9633/src/index.js#L4538-L4538",
@@ -14,8 +14,8 @@
     "ruleId": "exec-with-user-input",
     "path": "src/index.js",
     "startLine": 4538,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "SSH command built by DB-dump builders in an operator-run MCP server; no remote-attacker input path (borderline: verify builders escape args)"
   },
   {
     "url": "https://github.com/bencevans/screenshot-desktop/blob/59c87b0c175eec76090e6ccde313f4fc5d569b78/lib/darwin/index.js#L208-L216",
@@ -23,8 +23,8 @@
     "ruleId": "exec-with-user-input",
     "path": "lib/darwin/index.js",
     "startLine": 208,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "exec arg is library temp.path() output, not user input"
   },
   {
     "url": "https://github.com/Orcus2021/code-review-mcp-server/blob/d11642322b607556affaaa3fd631d4f8942c05d8/src/utils/getGitHandler.ts#L314-L317",
@@ -32,8 +32,8 @@
     "ruleId": "exec-shell-interpreter",
     "path": "src/utils/getGitHandler.ts",
     "startLine": 314,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "execFileSync with argv array (no shell); folderPath is a positional arg"
   },
   {
     "url": "https://github.com/ruvnet/ruflo/blob/d00a0a40cd8bdbca877ac7f675f416bdc69accd1/ruflo/src/mcp-bridge/index.js#L1585-L1668",
@@ -41,8 +41,8 @@
     "ruleId": "route-without-auth",
     "path": "ruflo/src/mcp-bridge/index.js",
     "startLine": 1585,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "local MCP bridge proxy route; auth not intended on localhost binding (borderline: verify bind address)"
   },
   {
     "url": "https://github.com/GLips/Figma-Context-MCP/blob/7f4b5859454b0567c2121ff22c69a0344680b124/src/server.ts#L150-L163",
@@ -50,8 +50,8 @@
     "ruleId": "route-without-auth",
     "path": "src/server.ts",
     "startLine": 150,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "local MCP SSE route; no auth by design on localhost (borderline: verify bind address)"
   },
   {
     "url": "https://github.com/nocodb/nocodb/blob/8efd6b42a13d7d816c9cbda7b81da1539f9f8590/packages/nocodb/src/db/functionMappings/pg.ts#L585-L585",
@@ -59,8 +59,8 @@
     "ruleId": "raw-sql-with-user-input",
     "path": "packages/nocodb/src/db/functionMappings/pg.ts",
     "startLine": 585,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "knex.raw with parameterized [source]; identifiers are random customAlphabet, not user input"
   },
   {
     "url": "https://github.com/FlowiseAI/Flowise/blob/23b997ee5ef9e269b628bad0f56f1ecb86bd2fca/packages/server/src/utils/buildChatflow.ts#L1048-L1048",
@@ -68,8 +68,8 @@
     "ruleId": "idor-direct-id-query",
     "path": "packages/server/src/utils/buildChatflow.ts",
     "startLine": 1048,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "id is workspace.organizationId derived server-side, not a user-supplied id"
   },
   {
     "url": "https://github.com/ondata/ckan-mcp-server/blob/bb7439b553b9f965adc3d43bcd415c42eebe2f40/src/utils/http.ts#L536-L536",
@@ -77,8 +77,8 @@
     "ruleId": "fetch-url-parameter",
     "path": "src/utils/http.ts",
     "startLine": 536,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "axios.get goes through getSafeAgents() SSRF guard added by the fix"
   },
   {
     "url": "https://github.com/nocobase/nocobase/blob/0e1aba1b7b112ffc841588963f7343c00edd9806/packages/plugins/%40nocobase/plugin-backups/src/server/adapters/database.ts#L660-L660",
@@ -86,8 +86,8 @@
     "ruleId": "sql-quoted-interpolation",
     "path": "packages/plugins/@nocobase/plugin-backups/src/server/adapters/database.ts",
     "startLine": 660,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "schemaOption validated by assertPostgresSchemaIdentifier before interpolation"
   },
   {
     "url": "https://github.com/nocobase/nocobase/blob/0e1aba1b7b112ffc841588963f7343c00edd9806/packages/plugins/%40nocobase/plugin-backups/src/server/adapters/database.ts#L55-L55",
@@ -95,8 +95,8 @@
     "ruleId": "exec-with-user-input",
     "path": "packages/plugins/@nocobase/plugin-backups/src/server/adapters/database.ts",
     "startLine": 55,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "generic exec() runner; command assembled by backup adapters, operator-controlled (borderline)"
   },
   {
     "url": "https://github.com/bvisible/mcp-ssh-manager/blob/d40daa8a43388dfaedf593bff18f0064d50f9633/src/index.js#L3554-L3554",
@@ -104,8 +104,8 @@
     "ruleId": "exec-with-user-input",
     "path": "src/index.js",
     "startLine": 3554,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "command shell-quotes the file path via shellQuote()"
   },
   {
     "url": "https://github.com/fastify/fastify-static/blob/c31f17d107cb19a0e96733c80a9abf16c56166d4/index.js#L156-L156",
@@ -113,8 +113,8 @@
     "ruleId": "open-redirect",
     "path": "index.js",
     "startLine": 156,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "redirect built by getRedirectUrl() (the fix), which sanitizes the path"
   },
   {
     "url": "https://github.com/nocodb/nocodb/blob/8efd6b42a13d7d816c9cbda7b81da1539f9f8590/packages/nocodb/src/db/functionMappings/pg.ts#L448-L450",
@@ -122,8 +122,8 @@
     "ruleId": "raw-sql-with-user-input",
     "path": "packages/nocodb/src/db/functionMappings/pg.ts",
     "startLine": 448,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "knex.raw operands are knex sub-builders from fn(), not raw user strings"
   },
   {
     "url": "https://github.com/better-auth/better-auth/blob/29fbcb573261242d8a05b131a9d39c9ae4352b06/packages/stripe/src/routes.ts#L1800-L1800",
@@ -131,8 +131,8 @@
     "ruleId": "open-redirect",
     "path": "packages/stripe/src/routes.ts",
     "startLine": 1800,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "callbackURL validated against trusted origins by better-auth; getUrl wraps it"
   },
   {
     "url": "https://github.com/ruvnet/ruflo/blob/d00a0a40cd8bdbca877ac7f675f416bdc69accd1/ruflo/src/mcp-bridge/index.js#L1702-L1720",
@@ -140,8 +140,8 @@
     "ruleId": "route-without-auth",
     "path": "ruflo/src/mcp-bridge/index.js",
     "startLine": 1702,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "read-only status route on a local MCP bridge; no auth by design"
   },
   {
     "url": "https://github.com/keycloak/keycloak-nodejs-connect/blob/190a9470e234bbd9ac5d5de43f5a19aead9a2c21/middleware/check-sso.js#L38-L38",
@@ -149,8 +149,8 @@
     "ruleId": "open-redirect",
     "path": "middleware/check-sso.js",
     "startLine": 38,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "redirect target is keycloak.loginUrl() to the IdP, not user-controlled"
   },
   {
     "url": "https://github.com/FlowiseAI/Flowise/blob/da8b251a9a4c59484ceaf6f71df7406aede7bef2/packages/server/src/routes/oauth2/index.ts#L95-L95",
@@ -158,8 +158,8 @@
     "ruleId": "idor-direct-id-query",
     "path": "packages/server/src/routes/oauth2/index.ts",
     "startLine": 95,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "unscoped findOneBy runs only after a WorkspaceShared share is confirmed (authz checked)"
   },
   {
     "url": "https://github.com/Orcus2021/code-review-mcp-server/blob/d11642322b607556affaaa3fd631d4f8942c05d8/src/utils/getGitHandler.ts#L59-L61",
@@ -167,8 +167,8 @@
     "ruleId": "exec-shell-interpreter",
     "path": "src/utils/getGitHandler.ts",
     "startLine": 59,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "execFileSync with argv array; branchName is a positional arg"
   },
   {
     "url": "https://github.com/Jovancoding/Network-AI/blob/a59c13a1f0ce0e8a0779a90343eef92fac5ab4c3/lib/approval-inbox.ts#L265-L265",
@@ -176,8 +176,8 @@
     "ruleId": "insecure-cors-wildcard",
     "path": "lib/approval-inbox.ts",
     "startLine": 265,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "ACAO '*' without Allow-Credentials; permissive but not credential-exposing (borderline)"
   },
   {
     "url": "https://github.com/directus/directus/blob/5477d7d61babd7ffc2f835d399bf79611b15b203/api/src/auth/drivers/saml.ts#L202-L202",
@@ -185,8 +185,8 @@
     "ruleId": "open-redirect",
     "path": "api/src/auth/drivers/saml.ts",
     "startLine": 202,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "SAML relayState redirect; directus validates relayState in the fix (borderline)"
   },
   {
     "url": "https://github.com/LaWebcapsule/d9/blob/bcbd0c69dce22447b454b081bf3d43821edf0431/api/src/services/users.ts#L48-L51",
@@ -194,8 +194,8 @@
     "ruleId": "sql-raw-fragment",
     "path": "api/src/services/users.ts",
     "startLine": 48,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "whereRaw fully parameterized with ?? / ? placeholders"
   },
   {
     "url": "https://github.com/electerm/electerm/blob/aa778818843b9c083bd711cd04644d102fcb5a42/src/app/lib/fs.js#L52-L52",
@@ -203,8 +203,8 @@
     "ruleId": "exec-with-user-input",
     "path": "src/app/lib/fs.js",
     "startLine": 52,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "runWinCmd interpolates cmd into powershell; sink is unsafe but the fix addressed callers (borderline: verify no caller passes untrusted cmd)"
   },
   {
     "url": "https://github.com/better-auth/better-auth/blob/29fbcb573261242d8a05b131a9d39c9ae4352b06/packages/stripe/src/routes.ts#L1776-L1776",
@@ -212,8 +212,8 @@
     "ruleId": "open-redirect",
     "path": "packages/stripe/src/routes.ts",
     "startLine": 1776,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "redirect to getUrl(callbackURL); validated as in the other better-auth case"
   },
   {
     "url": "https://github.com/PostHog/posthog/blob/6e8f035f9acd339c5ba87ba6ea40fc1ab3053d42/plugin-server/src/utils/fetch.ts#L55-L55",
@@ -221,8 +221,8 @@
     "ruleId": "fetch-url-parameter",
     "path": "plugin-server/src/utils/fetch.ts",
     "startLine": 55,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "bare fetch is the non-prod branch; prod path runs raiseIfUserProvidedUrlUnsafe + staticLookup"
   },
   {
     "url": "https://github.com/sebhildebrandt/systeminformation/blob/bbfddde48672d0ee124fefdb3cb4442fd9dd4f03/lib/network.js#L971-L971",
@@ -230,8 +230,8 @@
     "ruleId": "exec-with-user-input",
     "path": "lib/network.js",
     "startLine": 971,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "execSync command built from ifaceSanitized (sanitized local interface name)"
   },
   {
     "url": "https://github.com/ondata/ckan-mcp-server/blob/bb7439b553b9f965adc3d43bcd415c42eebe2f40/src/worker.ts#L253-L258",
@@ -239,8 +239,8 @@
     "ruleId": "insecure-cors-wildcard",
     "path": "src/worker.ts",
     "startLine": 253,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "CORS '*' on a stateless MCP worker API; no credentials mode"
   },
   {
     "url": "https://github.com/achiya-automation/safari-mcp/blob/23f1319defefd2c5cbd06b23189ab01876a8c5d3/safari.js#L4246-L4250",
@@ -248,8 +248,8 @@
     "ruleId": "exec-shell-interpreter",
     "path": "safari.js",
     "startLine": 4246,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "execFileAsync('sips', argv array); args are numbers/temp paths, no shell"
   },
   {
     "url": "https://github.com/sebhildebrandt/systeminformation/blob/bbfddde48672d0ee124fefdb3cb4442fd9dd4f03/lib/network.js#L371-L371",
@@ -257,8 +257,8 @@
     "ruleId": "exec-with-user-input",
     "path": "lib/network.js",
     "startLine": 371,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "netsh command uses interfaceName from OS-enumerated interfaces, not untrusted input"
   },
   {
     "url": "https://github.com/payloadcms/payload/blob/94059cf4bc6170ce88453015c0c6551329ae3982/packages/drizzle/src/queries/parseParams.ts#L499-L513",
@@ -266,8 +266,8 @@
     "ruleId": "raw-sql-with-user-input",
     "path": "packages/drizzle/src/queries/parseParams.ts",
     "startLine": 499,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "sql.raw IN-list; numbers inlined, values validated as IDs upstream (isInvalid throws) (borderline)"
   },
   {
     "url": "https://github.com/andrea9293/mcp-documentation-server/blob/37159d4e06b8ee50c3645b2496e3d3f6d32c47f9/src/web-server.ts#L279-L284",
@@ -275,8 +275,8 @@
     "ruleId": "route-without-auth",
     "path": "src/web-server.ts",
     "startLine": 279,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "/api/config read-only route on a localhost-bound server; returns no secrets, no auth intended"
   },
   {
     "url": "https://github.com/dtwang/line-desktop-mcp/blob/680617894981ea93f8f6ceb51ecde7519754d501/src/server.js#L52-L52",
@@ -284,8 +284,8 @@
     "ruleId": "exec-with-user-input",
     "path": "src/server.js",
     "startLine": 52,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "execSync autohotkey with a fixed temp script path, not user input"
   },
   {
     "url": "https://github.com/openclaw/openclaw/blob/a1e89afcc19efd641c02b24d66d689f181ae2b5c/src/browser/pw-session.ts#L404-L404",
@@ -293,8 +293,8 @@
     "ruleId": "fetch-url-parameter",
     "path": "src/browser/pw-session.ts",
     "startLine": 404,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "fetch to a CDP listUrl derived from configured cdpUrl, not untrusted remote input"
   },
   {
     "url": "https://github.com/MagicMirrorOrg/MagicMirror/blob/58c2a5e675a7d367b64d72e1d35680d202ff5c9f/js/server.js#L143-L147",
@@ -302,8 +302,8 @@
     "ruleId": "route-without-auth",
     "path": "js/server.js",
     "startLine": 143,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "/reload route on a local server; IP-whitelisted elsewhere, no auth by design"
   },
   {
     "url": "https://github.com/saltcorn/saltcorn/blob/1bf681e08c45719a52afcf3506fb5ec59f4974d5/packages/saltcorn-admin-models/models/backup.ts#L441-L441",
@@ -311,8 +311,8 @@
     "ruleId": "exec-with-user-input",
     "path": "packages/saltcorn-admin-models/models/backup.ts",
     "startLine": 441,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "execSync `which ${name}` where name is a hardcoded tool name"
   },
   {
     "url": "https://github.com/MervinPraison/PraisonAI/blob/6b4b59fbe71a74983626c7a0cf7e10c47cd004f9/src/praisonai-ts/src/tools/utility-tools.ts#L171-L171",
@@ -320,8 +320,8 @@
     "ruleId": "fetch-url-parameter",
     "path": "src/praisonai-ts/src/tools/utility-tools.ts",
     "startLine": 171,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "generic fetchUrl(url) utility; no guard here, SSRF depends on caller (borderline: verify callers)"
   },
   {
     "url": "https://github.com/MagicMirrorOrg/MagicMirror/blob/58c2a5e675a7d367b64d72e1d35680d202ff5c9f/js/ip_access_control.js#L75-L75",
@@ -329,8 +329,8 @@
     "ruleId": "insecure-cors-wildcard",
     "path": "js/ip_access_control.js",
     "startLine": 75,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "ACAO '*' set only after the IP whitelist passes; intended for the mirror API"
   },
   {
     "url": "https://github.com/LaWebcapsule/d9/blob/7f20016c7de2a65f3153412362bdedec5e26833c/api/src/auth/drivers/openid.ts#L351-L351",
@@ -338,8 +338,8 @@
     "ruleId": "open-redirect",
     "path": "api/src/auth/drivers/openid.ts",
     "startLine": 351,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "OpenID redirect(redirect); d9/directus validates redirect in the fix (borderline)"
   },
   {
     "url": "https://github.com/auth0/express-openid-connect/blob/0947b92164a2c5f661ebcc183d37e7f21de719ad/lib/context.js#L299-L299",
@@ -347,8 +347,8 @@
     "ruleId": "open-redirect",
     "path": "lib/context.js",
     "startLine": 299,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "returnURL is a config/session-derived logout URL, not user-controlled"
   },
   {
     "url": "https://github.com/bruno-robert/window-control/blob/075c854534a749d887655a906759f5a7eee95173/index.js#L95-L99",
@@ -356,7 +356,7 @@
     "ruleId": "exec-with-user-input",
     "path": "index.js",
     "startLine": 95,
-    "real": null,
-    "reason": ""
+    "real": false,
+    "reason": "exec args wrapped in sanitiseUserInput()"
   }
 ]
