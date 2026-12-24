@@ -1,11 +1,9 @@
-import { FlatCompat } from '@eslint/eslintrc';
-
-const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
+import next from 'eslint-config-next/core-web-vitals';
 
 const config = [
   // Fixtures are deliberately vulnerable code.
   { ignores: ['.next/', 'next-env.d.ts', 'tests/fixtures/'] },
-  ...compat.extends('next/core-web-vitals'),
+  ...next,
 ];
 
 export default config;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Logo } from './logo';
 import { Github, Menu, X, ArrowRight } from '@/components/icons';
 
@@ -41,13 +42,13 @@ export function Navbar({ installUrl, repoUrl }: { installUrl: string; repoUrl: s
 
         <div className="hidden items-center gap-1 md:flex">
           {LINKS.map((l) => (
-            <a
+            <Link
               key={l.href}
               href={l.href}
               className="rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-fg"
             >
               {l.label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -83,14 +84,14 @@ export function Navbar({ installUrl, repoUrl }: { installUrl: string; repoUrl: s
         <div className="glass border-t border-line/70 md:hidden">
           <div className="container-x flex flex-col gap-1 py-4">
             {LINKS.map((l) => (
-              <a
+              <Link
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
                 className="rounded-lg px-3 py-3 text-base font-medium text-muted hover:bg-white/[0.04] hover:text-fg"
               >
                 {l.label}
-              </a>
+              </Link>
             ))}
             <div className="mt-2 flex flex-col gap-2">
               <a href={repoUrl} target="_blank" rel="noreferrer" className="btn-ghost" onClick={() => setOpen(false)}>
