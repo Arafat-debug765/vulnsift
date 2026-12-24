@@ -103,14 +103,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: Arafat-debug765/vulnsift@main
+      - uses: Arafat-debug765/vulnsift@v0.2.0
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # model: claude-sonnet-5-6   # half the price; accuracy not measured yet
           # max-cost-usd: "1"          # stop after this much per run
 ```
 
-`@main` follows the latest version. To control when you update, replace it with a full commit SHA.
+`@v0.2.0` pins a released version. Use `@main` to follow the latest unreleased changes, or a full commit SHA to control exactly when you update.
 
 Every PR gets one comment listing the findings Claude confirmed. If the answer depends on code Claude could not see, the finding is listed separately for you to check. Later pushes edit that comment instead of adding new ones. If part of the scan fails, the comment says which findings were not checked; it never reports a failed scan as clean. Only the PR's changed files are scanned. PRs from forks get no secrets, so the action can't run on them. That is GitHub's rule, and it keeps your key safe.
 
