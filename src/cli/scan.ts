@@ -9,13 +9,9 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { isIncomplete, scan } from '../scanner';
 import { renderComment } from '../scanner/comment';
+import { costOf } from '../scanner/cost';
+import { oneLine, plain } from '../scanner/text';
 import type { ScanResult } from '../scanner/types';
-
-// USD per million tokens (input, output). Update when models change.
-const PRICES: Record<string, [number, number]> = {
-  'claude-opus-5-5': [4, 20],
-  'claude-sonnet-5-5': [2, 10],
-};
 
 const HELP = `Usage: npm run scan -- <path> [options]
 
@@ -69,19 +65,19 @@ function printReport(result: ScanResult): void {
   const { stats } = result;
   console.log(`\n${stats.confirmedFindings} confirmed, ${stats.falsePositives} rejected, ${stats.unsure} unsure, ${stats.unreviewed} not reviewed\n`);
   for (const f of result.findings.filter((x) => x.confirmed || x.unsure || x.unreviewed)) {
-    console.log(`[${f.unreviewed ? 'NOT REVIEWED' : f.unsure ? 'UNSURE' : f.severity.toUpperCase()}] ${f.filePath}:${f.startLine}  ${f.ruleId}`);
-    console.log(`  ${f.llmExplanation}`);
-    if (f.suggestedFix) console.log(`  Fix:\n${f.suggestedFix.replace(/^/gm, '    ')}`);
+    console.log(`[${f.unreviewed ? 'NOT REVIEWED' : f.unsure ? 'UNSURE' : f.severity.toUpperCase()}] ${oneLine(f.filePath)}:${f.startLine}  ${f.ruleId}`);
+    console.log(`  ${oneLine(f.llmExplanation)}`);
+    if (f.suggestedFix) console.log(`  Fix:\n${plain(f.suggestedFix).replace(/^/gm, '  | ')}`);
     console.log('');
   }
-  for (const w of result.warnings ?? []) console.log(`Warning: ${w}`);
+  for (const w of result.warnings ?? []) console.log(`Warning: ${oneLine(w)}`);
 }
 
 function printBench({ stats }: ScanResult): void {
-  const { input, output } = stats.tokensUsed;
-  const price = PRICES[process.env.CLAUDE_MODEL || 'claude-opus-5-5'];
-  const cost = price ? `$${((input * price[0] + output * price[1]) / 1e6).toFixed(4)}` : 'unknown for this model';
-  console.error(`${(stats.durationMs / 1000).toFixed(1)}s, ${input} input + ${output} output tokens, estimated cost ${cost}`);
+  const { input, output, cacheRead = 0, cacheWrite = 0 } = stats.tokensUsed;
+  const usd = costOf(stats.tokensUsed);
+  const cost = usd === null ? 'unknown for this model' : `$${usd.toFixed(4)}`;
+  console.error(`${(stats.durationMs / 1000).toFixed(1)}s, ${input + cacheRead + cacheWrite} input (${cacheRead} from cache) + ${output} output tokens, estimated cost ${cost}`);
 }
 
 main().catch((err) => {

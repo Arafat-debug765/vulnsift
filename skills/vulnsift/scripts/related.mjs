@@ -14,6 +14,10 @@ const MAX_SCOPE_LINES = 120;
 const MAX_HELPERS = 6;
 const MAX_HELPER_LINES = 40;
 const MAX_LINE = 1000; // skip minified lines
+// Past these sizes a file is generated, or written to slow the scan down.
+const MAX_SCOPE_CHARS = 20_000;
+const MAX_IMPORT_CHARS = 300_000;
+const MAX_NAMES = 300;
 const EXTENSIONS = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js'];
 const LOOKS_LIKE_CHECK = /auth|sess|perm|guard|valid|sanit|escap|allow|safe|check|verif|own|user|admin|token|require|ensure/i;
 
@@ -93,6 +97,16 @@ function localImports(text) {
   return found;
 }
 
+/** @type {WeakMap<string[], ReturnType<typeof localImports>>} */
+const importCache = new WeakMap();
+
+/** @param {string[]} lines */
+function importsOf(lines) {
+  const known = importCache.get(lines) ?? localImports(lines.join('\n').slice(0, MAX_IMPORT_CHARS));
+  importCache.set(lines, known);
+  return known;
+}
+
 /**
  * Index of the line that defines `name`, or -1.
  * @param {string[]} lines
@@ -158,6 +172,7 @@ export async function relatedCode({ root, file, start, end, access, read }) {
   const lines = await read(file);
   const [from, to] = enclosing(lines, start, end);
   const scope = lines.slice(from, to + 1).join('\n');
+  if (scope.length > MAX_SCOPE_CHARS) return { scope: '', related: [], unseen: ['(this code is too long to look up its helpers)'] };
   /** @type {Helper[]} */ const related = [];
   /** @type {string[]} */ const unseen = [];
 
@@ -176,7 +191,7 @@ export async function relatedCode({ root, file, start, end, access, read }) {
       return true;
     }
     if (depth === 0) return false;
-    for (const [, what, spec] of src.join('\n').matchAll(/\bexport\s{0,20}(\*|\{[^}]{1,2000}\})\s{0,20}from\s{0,20}['"]([^'"\n]{1,300})['"]/g)) {
+    for (const [, what, spec] of src.join('\n').slice(0, MAX_IMPORT_CHARS).matchAll(/\bexport\s{0,20}(\*|\{[^}]{1,2000}\})\s{0,20}from\s{0,20}['"]([^'"\n]{1,300})['"]/g)) {
       if (what !== '*' && !what.match(/[\w$]+/g)?.includes(name)) continue;
       const next = await resolveImport(root, where, spec);
       if (next && (await addFrom(next, name, depth - 1))) return true;
@@ -199,8 +214,8 @@ export async function relatedCode({ root, file, start, end, access, read }) {
     }
   }
 
-  const imports = localImports(lines.join('\n'));
-  const used = [...new Set(`${scope}\n${setup}`.match(/[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?/g) ?? [])];
+  const imports = importsOf(lines);
+  const used = [...new Set(`${scope}\n${setup}`.match(/[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?/g) ?? [])].slice(0, MAX_NAMES);
   // Checks first: they decide the verdict, and only a few helpers fit.
   used.sort((a, b) => Number(LOOKS_LIKE_CHECK.test(b)) - Number(LOOKS_LIKE_CHECK.test(a)));
   /** @type {Set<string>} */ const seen = new Set();

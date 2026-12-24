@@ -42,6 +42,7 @@ model Scan {
   repoId              Int
   prNumber            Int
   commitSha           String
+  attempt             Int        @default(0) // retries after a failed scan
   status              String     // "running" | "complete" | "incomplete" | "failed"
   semgrepFindings     Int        @default(0)
   confirmedFindings   Int        @default(0)
@@ -54,6 +55,7 @@ model Scan {
   completedAt         DateTime?
   findings            Finding[]
 
+  @@unique([repoId, prNumber, commitSha, attempt]) // one scan per commit at a time
   @@index([repoId, startedAt])
 }
 

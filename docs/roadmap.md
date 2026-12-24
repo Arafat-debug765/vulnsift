@@ -13,6 +13,8 @@ VulnSift is free and open source, and stays that way. The aim is a security tool
 - [x] Benchmark on real, published vulnerabilities ([method and results](../benchmark/README.md))
 - [ ] Label the 40 sampled alerts by hand
 - [x] Run the Claude review on known bugs: it kept 33 of 39, rejected 3 and was unsure about 3
+- [ ] Compare Sonnet 5.6 and Haiku 5.5 with the default model on the practice cases. Haiku costs 1/40 as much
+- [ ] Show the reviewer who calls a flagged function. All three "unsure" bugs depended on code like that
 - [ ] After labelling, publish how many false alarms the review removes
 
 Done when anyone can reproduce the numbers with one command.

@@ -85,7 +85,15 @@ Rules and review together report 33 of 186 bugs (18%).
 - All three unsure answers depended on callers or on where a router is mounted. Only files changed by the fix are downloaded here, so a real project would often have that code.
 - The run used 183,030 input and 55,088 output tokens, about $1.80.
 
-Every verdict and its reason is in `review-results.json`.
+Every verdict and its reason is in `review-results.json`. The run was made before comments were removed from the code Claude sees, and has not been repeated.
+
+### Cost
+
+A review sends about 1,500 tokens of shared instructions. Caching them would have cut the run above by about a fifth, by calculation. Removing comments makes the code part of a prompt 5% shorter on the practice cases.
+
+### Comments
+
+Research disagrees on how much comments matter. [Thornton, 2026](https://arxiv.org/abs/2602.16741) found no significant effect from fixed misleading comments, and that removing comments made weaker models worse. [ALIBI, 2026](https://arxiv.org/abs/2607.24964) kept rewriting the comments until they worked and beat four detectors more than 90% of the time. Prompt rules helped little against it, while removing comments helped a lot. A pull request author can do the same, so comments are removed.
 
 ## Method
 

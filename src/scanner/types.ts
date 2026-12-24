@@ -1,3 +1,5 @@
+import type { Usage } from './cost';
+
 /** Shared types for the scan pipeline. */
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
@@ -52,6 +54,6 @@ export interface ScanResult {
     unreviewed?: number;
     unsure?: number;
     durationMs: number;
-    tokensUsed: { input: number; output: number };
+    tokensUsed: Usage;
   };
 }

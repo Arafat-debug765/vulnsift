@@ -22,6 +22,8 @@ test('denyReviewAccess allows local use only, unless enabled on purpose', () => 
       assert.equal(status('development', '', host), 403, host);
     }
     assert.equal(status('development', '', 'localhost:3000', 'POST', 'cross-site'), 403);
+    assert.equal(status('development', '', 'localhost:3000', 'POST', 'same-site'), 403, 'another port on localhost');
+    assert.equal(status('development', '', 'localhost:3000', 'POST'), 'allowed');
     assert.equal(status('production', '', 'localhost:3000'), 404);
     assert.equal(status('production', '1', 'tool.example.com'), 'allowed');
     assert.equal(status('production', '1', 'tool.example.com', 'POST', 'cross-site'), 403);

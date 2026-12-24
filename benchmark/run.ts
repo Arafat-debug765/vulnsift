@@ -18,7 +18,9 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { collectCandidates } from '../skills/vulnsift/scripts/scan.mjs';
 import { reviewFinding } from '../src/scanner/claude';
+import { costOf, modelInUse } from '../src/scanner/cost';
 import { buildFindingPrompt, reviewContext, systemPrompt } from '../src/scanner/prompt';
+import { stripComments } from '../src/scanner/strip-comments';
 import type { SemgrepFinding } from '../src/scanner/types';
 import { CLASSES, classesOf, findsBug, wilson, type BenchmarkCase } from './score';
 
@@ -74,6 +76,7 @@ async function alerts(cases: BenchmarkCase[], side: Side): Promise<Found[]> {
     target: root,
     files: jobs.map(({ c, file }) => `${c.id}/${file}`),
     rulesDir: path.join(process.cwd(), 'skills', 'vulnsift', 'rules'),
+    clean: stripComments,
   });
   for (const w of warnings) console.error(`Warning (${side}): ${w}`);
   const byId = new Map(cases.map((c) => [c.id, c]));
@@ -163,14 +166,13 @@ async function main(): Promise<void> {
 
   const verdicts = new Map<Found, { verdict: Verdict; explanation: string }>();
   const said = (f: Found, v: Verdict) => verdicts.get(f)?.verdict === v;
-  const tokens = { input: 0, output: 0 };
+  const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   await pool([...bugs, ...labels.map((l) => l.found)], 4, async (f) => {
     try {
       const { reviewed, usage } = await reviewFinding(f.finding, f.context);
       const verdict = reviewed.unreviewed ? 'failed' : reviewed.unsure ? 'unsure' : reviewed.confirmed ? 'real' : 'false_alarm';
       verdicts.set(f, { verdict, explanation: reviewed.llmExplanation });
-      tokens.input += usage.input;
-      tokens.output += usage.output;
+      for (const key of ['input', 'output', 'cacheRead', 'cacheWrite'] as const) tokens[key] += usage[key] ?? 0;
     } catch (err) {
       console.error(`Review failed for ${f.c.id}: ${(err as Error).message}`);
       verdicts.set(f, { verdict: 'failed', explanation: '' });
@@ -187,7 +189,8 @@ async function main(): Promise<void> {
   console.log(`  Hand-labelled real issues kept     ${rate(real.filter((l) => said(l.found, 'real')).length, real.length)}`);
   console.log(`  Hand-labelled false alarms removed ${rate(noise.filter((l) => said(l.found, 'false_alarm')).length, noise.length)}`);
   console.log(`  Alerts with no verdict             ${bugs.concat(labels.map((l) => l.found)).filter((f) => said(f, 'failed')).length}`);
-  console.log(`  Tokens                             ${tokens.input} input + ${tokens.output} output`);
+  console.log(`  Tokens                             ${tokens.input + tokens.cacheRead + tokens.cacheWrite} input (${tokens.cacheRead} from cache) + ${tokens.output} output`);
+  console.log(`  Cost                               ${costOf(tokens)?.toFixed(2) ?? 'unknown'} USD with ${modelInUse()}`);
   await fs.writeFile(
     path.join(DIR, 'review-results.json'),
     JSON.stringify([...verdicts].map(([f, v]) => ({ id: f.c.id, ruleId: f.finding.ruleId, path: f.finding.filePath, startLine: f.finding.startLine, ...v })), null, 2) + '\n',

@@ -1,14 +1,28 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { redactSecrets } from '../../skills/vulnsift/scripts/redact.mjs';
+import { modelInUse, type Usage } from './cost';
 import { buildFindingPrompt, systemPrompt } from './prompt';
 import type { ReviewedFinding, SemgrepFinding } from './types';
 
-const DEFAULT_MODEL = 'claude-opus-5-5';
 const MAX_PROMPT_CHARS = 60_000; // one minified line can be megabytes
 
 export interface Review {
   reviewed: ReviewedFinding;
-  usage: { input: number; output: number };
+  usage: Usage;
 }
+
+/** The API holds Claude to this shape, so a reply cannot be unreadable or carry anything else. */
+const VERDICT_SCHEMA = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', enum: ['real', 'false_alarm', 'unsure'] },
+    confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+    explanation: { type: 'string' },
+    suggestedFix: { type: 'string' },
+  },
+  required: ['verdict', 'confidence', 'explanation', 'suggestedFix'],
+  additionalProperties: false,
+};
 
 let client: Anthropic | undefined;
 
@@ -27,16 +41,22 @@ export async function reviewFinding(finding: SemgrepFinding, context: string): P
     return { reviewed: noVerdict(finding, 'the code around it is too long'), usage: none };
   }
   const response = await getClient().messages.create({
-    model: process.env.CLAUDE_MODEL || DEFAULT_MODEL,
+    model: modelInUse(),
     // Thinking tokens count against this; the JSON answer itself is short.
     max_tokens: 16000,
-    system: systemPrompt(),
+    // Every review shares these instructions. Cached, they cost a fraction of the price.
+    system: [{ type: 'text', text: systemPrompt(), cache_control: { type: 'ephemeral' } }],
+    output_config: { format: { type: 'json_schema', schema: VERDICT_SCHEMA } },
     messages: [{ role: 'user', content: prompt }],
   });
-  const usage = { input: response.usage.input_tokens, output: response.usage.output_tokens };
+  const usage = {
+    input: response.usage.input_tokens,
+    output: response.usage.output_tokens,
+    cacheRead: response.usage.cache_read_input_tokens ?? 0,
+    cacheWrite: response.usage.cache_creation_input_tokens ?? 0,
+  };
 
-  // The pinned SDK's types predate the "refusal" stop reason.
-  if ((response.stop_reason as string) === 'refusal') {
+  if (response.stop_reason === 'refusal') {
     return { reviewed: noVerdict(finding, 'Claude declined'), usage };
   }
   const text = response.content.find((b) => b.type === 'text');
@@ -65,7 +85,7 @@ export function parseVerdict(raw: string): Verdict | null {
     confirmed: parsed.verdict === 'real',
     ...(parsed.verdict === 'unsure' && { unsure: true }),
     confidence: ['high', 'medium', 'low'].includes(parsed.confidence) ? parsed.confidence : 'low',
-    llmExplanation: typeof parsed.explanation === 'string' ? parsed.explanation : '',
-    suggestedFix: typeof parsed.suggestedFix === 'string' && parsed.suggestedFix.trim() ? parsed.suggestedFix : undefined,
+    llmExplanation: typeof parsed.explanation === 'string' ? redactSecrets(parsed.explanation) : '',
+    suggestedFix: typeof parsed.suggestedFix === 'string' && parsed.suggestedFix.trim() ? redactSecrets(parsed.suggestedFix) : undefined,
   };
 }

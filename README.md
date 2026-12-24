@@ -106,7 +106,8 @@ jobs:
       - uses: Arafat-debug765/vulnsift@main
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # model: claude-sonnet-5-5   # cheaper; default is claude-opus-5-5
+          # model: claude-sonnet-5-6   # half the price; accuracy not measured yet
+          # max-cost-usd: "1"          # stop after this much per run
 ```
 
 `@main` follows the latest version. To control when you update, replace it with a full commit SHA.
@@ -152,9 +153,21 @@ npm run build && npm start   # production build
 
 ## Cost per scan
 
-Default model: `claude-opus-5-5` ($4 / $20 per million input / output tokens). Set `CLAUDE_MODEL=claude-sonnet-5-5` ($2 / $10) to halve that.
+**Free:** the [agent skill](#use-it-as-an-agent-skill-1-minute-no-api-key) uses your own coding agent and needs no API key.
 
-Measured: a scan with 4 Semgrep candidates used 4,483 input + 2,490 output tokens (the model thinks before answering) ≈ **$0.07** on the default model. Cost grows with the number of candidates, not repo size. Run `npm run scan -- <path> --bench` for exact numbers on your repos.
+With the Claude API you pay per candidate, not per line of code. One benchmark run cost about **$0.025 per candidate** on the default model (74 candidates, $1.80).
+
+| Model | Price per million tokens, input / output | Accuracy here |
+| --- | --- | --- |
+| `claude-opus-5-5` (default) | $4 / $20 | [33 of 39 known bugs kept](benchmark/README.md) |
+| `claude-sonnet-5-6` | $2 / $10 | Not measured |
+| `claude-haiku-5-5` | $0.10 / $0.50 | Not measured |
+
+Three things keep the bill down:
+
+- Code that did not change since the last push is not paid for again. The Action does this by itself. For the CLI, set `VULNSIFT_CACHE=<file>`.
+- The shared instructions are cached at Anthropic, so only the first review in a scan pays full price for them.
+- `max-reviews` and `max-cost-usd` in the Action (`VULNSIFT_MAX_REVIEWS` and `VULNSIFT_MAX_COST_USD` elsewhere) stop a scan early. Up to four reviews already running can go over the cost limit. Whatever was left out is listed as not reviewed.
 
 ---
 
@@ -165,6 +178,7 @@ skills/vulnsift/           # The agent skill, self-contained
   SKILL.md                 # How the agent scans, judges and reports
   scripts/scan.mjs         # Scan engine, also used by the CLI, Action and bot
   scripts/related.mjs      # Finds the helper code a finding relies on
+  scripts/redact.mjs       # Masks secrets before code is shown to anyone
   rules/                   # Semgrep rules
   routes/                  # Patterns that list request handlers, for access reviews
   references/              # Review criteria, also used as Claude's prompt

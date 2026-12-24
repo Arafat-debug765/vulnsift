@@ -1,3 +1,4 @@
+import { oneLine, plain } from './text';
 import type { ReviewedFinding, ScanResult } from './types';
 
 /** Lets the bot find and update its own comment instead of adding new ones. */
@@ -13,14 +14,14 @@ const EMOJI = { critical: '🚨', high: '⚠️', medium: '🔶', low: '🔹', i
  * trusted bot. A zero-width space breaks each trigger and shows unchanged.
  */
 export function safeText(text: string, max = 1500): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
+  const flat = oneLine(text);
   const cut = flat.length > max ? `${flat.slice(0, max)}…` : flat;
   return cut.replace(/[<@&#]|!(?=\[)|\](?=[([:])|:(?=\/\/)|www(?=\.)/gi, '$&\u200b');
 }
 
 /** Put code in a fence longer than any backtick run inside it. */
 function codeBlock(code: string, max = 4000): string {
-  const body = code.trim().replace(/^```[\w-]*\n([\s\S]*?)\n?```$/, '$1').slice(0, max);
+  const body = plain(code).trim().replace(/^```[\w-]*\n([\s\S]*?)\n?```$/, '$1').slice(0, max);
   const longest = Math.max(2, ...(body.match(/`+/g) ?? []).map((run) => run.length));
   const fence = '`'.repeat(longest + 1);
   return `${fence}\n${body}\n${fence}`;
