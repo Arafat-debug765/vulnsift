@@ -64,6 +64,8 @@ export default function ReviewScanPage(): React.ReactElement {
   // Load scan once
   useEffect(() => {
     let active = true;
+    // Reset loading before the async fetch; intentional, runs per scanId.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     fetch(`/api/scan-file/${encodeURIComponent(scanId)}`)
       .then((r) => r.json())
@@ -94,6 +96,8 @@ export default function ReviewScanPage(): React.ReactElement {
     if (!scan) return;
     const f = scan.findings[currentIdx];
     if (!f) return;
+    // Reset editable form fields to the saved judgment when the finding changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVerdict(f.judgment?.verdict ?? '');
     setPr(f.judgment?.wouldRecommendOnPr ?? '');
     setFixQ(f.judgment?.fixQuality ?? '');
