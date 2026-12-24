@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Logo } from './logo';
-import { Github, Menu, X, ArrowRight } from '@/components/icons';
+import { Github, Menu, X } from '@/components/icons';
 
 const LINKS = [
   { href: '/#features', label: 'Features' },
@@ -64,7 +64,7 @@ export function Navbar({ installUrl, repoUrl }: { installUrl: string; repoUrl: s
             <span className="text-xs">Star</span>
           </a>
           <a href={installUrl} className="btn-primary !px-4 !py-2">
-            Install <ArrowRight className="h-4 w-4" />
+            Install
           </a>
         </div>
 
@@ -98,7 +98,7 @@ export function Navbar({ installUrl, repoUrl }: { installUrl: string; repoUrl: s
                 <Github className="h-4 w-4" /> Star on GitHub
               </a>
               <a href={installUrl} className="btn-primary" onClick={() => setOpen(false)}>
-                Install on GitHub <ArrowRight className="h-4 w-4" />
+                Install on GitHub
               </a>
             </div>
           </div>

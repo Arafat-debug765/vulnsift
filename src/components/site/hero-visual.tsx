@@ -28,7 +28,7 @@ export function HeroVisual(): React.ReactElement {
   return (
     <div className="perspective relative mx-auto w-full max-w-lg" aria-hidden="true">
       {/* ambient glow */}
-      <div className="absolute -inset-10 -z-10 rounded-full bg-brand/20 blur-3xl" />
+      <div className="absolute -inset-10 -z-10 rounded-full bg-brand/10 blur-3xl" />
 
       <div
         ref={ref}
@@ -102,7 +102,7 @@ export function HeroVisual(): React.ReactElement {
           style={{ transform: 'translateZ(48px)' }}
         >
           <div className="glass flex items-center gap-2 rounded-xl px-3 py-2 shadow-card">
-            <KeyRound className="h-4 w-4 text-warn" />
+            <KeyRound className="h-4 w-4 text-muted" />
             <span className="text-xs font-semibold text-fg">3 secrets flagged</span>
           </div>
         </div>
@@ -113,7 +113,7 @@ export function HeroVisual(): React.ReactElement {
           style={{ transform: 'translateZ(30px)' }}
         >
           <div className="glass flex items-center gap-2 rounded-xl px-3 py-2 shadow-card">
-            <Check className="h-4 w-4 text-cyan" />
+            <Check className="h-4 w-4 text-muted" />
             <span className="text-xs font-semibold text-fg">12 false positives filtered</span>
           </div>
         </div>

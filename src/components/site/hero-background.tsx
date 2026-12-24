@@ -24,8 +24,7 @@ export function HeroBackground(): React.ReactElement {
     let raf = 0;
     let running = true;
 
-    const mouse = { x: -9999, y: -9999 };
-    const COUNT = reduce ? 26 : 64;
+    const COUNT = reduce ? 22 : 48;
 
     type P = { x: number; y: number; z: number; vx: number; vy: number };
     let particles: P[] = [];
@@ -68,7 +67,7 @@ export function HeroBackground(): React.ReactElement {
         const r = 1.1 * p.z + 0.4;
         ctx.beginPath();
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(52, 211, 153, ${0.18 + p.z * 0.35})`;
+        ctx.fillStyle = `rgba(52, 211, 153, ${0.05 + p.z * 0.1})`;
         ctx.fill();
       }
 
@@ -81,8 +80,8 @@ export function HeroBackground(): React.ReactElement {
           const dy = a.y - b.y;
           const dist = Math.hypot(dx, dy);
           if (dist < 130) {
-            const alpha = (1 - dist / 130) * 0.16;
-            ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+            const alpha = (1 - dist / 130) * 0.07;
+            ctx.strokeStyle = `rgba(99, 112, 138, ${alpha})`;
             ctx.lineWidth = 0.6;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
@@ -90,33 +89,9 @@ export function HeroBackground(): React.ReactElement {
             ctx.stroke();
           }
         }
-        // Cursor attraction glow
-        const a = particles[i];
-        const mdx = a.x - mouse.x;
-        const mdy = a.y - mouse.y;
-        const md = Math.hypot(mdx, mdy);
-        if (md < 160) {
-          const alpha = (1 - md / 160) * 0.4;
-          ctx.strokeStyle = `rgba(167, 139, 250, ${alpha})`;
-          ctx.lineWidth = 0.7;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(mouse.x, mouse.y);
-          ctx.stroke();
-        }
       }
 
       if (running && !reduce) raf = requestAnimationFrame(draw);
-    };
-
-    const onMove = (e: MouseEvent): void => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-    };
-    const onLeave = (): void => {
-      mouse.x = -9999;
-      mouse.y = -9999;
     };
 
     // Pause when the hero scrolls out of view
@@ -133,15 +108,11 @@ export function HeroBackground(): React.ReactElement {
     resize();
     draw();
     window.addEventListener('resize', resize);
-    window.addEventListener('mousemove', onMove);
-    canvas.addEventListener('mouseleave', onLeave);
 
     return () => {
       cancelAnimationFrame(raf);
       io.disconnect();
       window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', onMove);
-      canvas.removeEventListener('mouseleave', onLeave);
     };
   }, []);
 

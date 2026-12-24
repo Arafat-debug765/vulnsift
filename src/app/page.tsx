@@ -41,23 +41,20 @@ export default function Home(): React.ReactElement {
           <div className="pointer-events-none absolute inset-0 -z-10">
             <div className="absolute inset-0 bg-grid" />
             <HeroBackground />
-            <div className="absolute left-1/2 top-0 -z-10 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-brand/10 blur-[120px]" />
+            <div className="absolute left-1/2 top-0 -z-10 h-[360px] w-[600px] -translate-x-1/2 rounded-full bg-brand/[0.06] blur-[130px]" />
           </div>
 
           <div className="container-x grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
               <Reveal as="div" className="chip">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-70" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-                </span>
+                <span className="h-1.5 w-1.5 rounded-full bg-brand" />
                 Semgrep&nbsp;+&nbsp;Claude · free for public repos
               </Reveal>
 
-              <Reveal as="h1" delay={60} className="mt-6 text-balance text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-                <span className="text-gradient">Catch security bugs</span>
+              <Reveal as="h1" delay={60} className="mt-6 text-balance text-[2.75rem] font-semibold leading-[1.05] tracking-[-0.02em] text-fg sm:text-5xl">
+                Catch security bugs
                 <br />
-                before they ship.
+                <span className="text-muted">before they ship.</span>
               </Reveal>
 
               <Reveal as="p" delay={120} className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
@@ -71,7 +68,7 @@ export default function Home(): React.ReactElement {
                   <Github className="h-4 w-4" /> Install on GitHub
                 </a>
                 <a href="#how" className="btn-ghost">
-                  See how it works <ArrowRight className="h-4 w-4" />
+                  See how it works
                 </a>
               </Reveal>
 
@@ -93,7 +90,7 @@ export default function Home(): React.ReactElement {
         {/* ================= TRUST MARQUEE ================= */}
         <section className="border-y border-line/60 bg-surface/30 py-6">
           <div className="container-x">
-            <p className="text-center text-xs font-medium uppercase tracking-wider text-faint">
+            <p className="text-center text-sm text-faint">
               Tuned for the stacks indie hackers actually ship
             </p>
             <div className="group relative mt-5 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
@@ -154,7 +151,7 @@ export default function Home(): React.ReactElement {
           <div className="container-x grid gap-6 rounded-3xl border border-line/70 bg-surface/40 p-8 sm:grid-cols-3">
             {STATS.map((s, i) => (
               <Reveal key={s.label} delay={i * 80} className="text-center">
-                <div className="text-4xl font-semibold text-brand-gradient sm:text-5xl">{s.value}</div>
+                <div className="text-4xl font-semibold tracking-tight text-fg sm:text-5xl">{s.value}</div>
                 <div className="mt-2 text-sm text-muted">{s.label}</div>
               </Reveal>
             ))}
@@ -165,7 +162,6 @@ export default function Home(): React.ReactElement {
         <section id="pricing" className="relative py-24">
           <div className="container-x">
             <SectionHeading
-              eyebrow="Pricing"
               title="Free for open source. Fair for the rest."
               subtitle="Public repositories are always free. Private repos are a flat rate — no per-seat pricing, no annual lock-in."
             />
@@ -201,7 +197,7 @@ export default function Home(): React.ReactElement {
         {/* ================= FAQ ================= */}
         <section id="faq" className="border-t border-line/60 bg-surface/20 py-24">
           <div className="container-x max-w-3xl">
-            <SectionHeading eyebrow="FAQ" title="Questions, answered" />
+            <SectionHeading title="Questions, answered" />
             <div className="mt-10 divide-y divide-line/70 rounded-2xl border border-line/70 bg-surface/40">
               {FAQS.map((f, i) => (
                 <Reveal key={f.q} delay={i * 40}>
@@ -223,11 +219,11 @@ export default function Home(): React.ReactElement {
         {/* ================= FINAL CTA ================= */}
         <section className="relative overflow-hidden py-28">
           <div className="pointer-events-none absolute inset-0 -z-10">
-            <div className="absolute left-1/2 top-1/2 h-[400px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/15 blur-[120px]" />
+            <div className="absolute left-1/2 top-1/2 h-[320px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/[0.07] blur-[130px]" />
           </div>
           <div className="container-x text-center">
-            <Reveal as="h2" className="mx-auto max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-              Ship faster.<span className="text-brand-gradient"> Ship safer.</span>
+            <Reveal as="h2" className="mx-auto max-w-2xl text-balance text-4xl font-semibold tracking-[-0.01em] sm:text-5xl">
+              Ship faster. Ship safer.
             </Reveal>
             <Reveal as="p" delay={80} className="mx-auto mt-5 max-w-xl text-lg text-muted">
               Install once, and every future pull request gets a security review in
@@ -270,37 +266,31 @@ const STACKS = [
 const FEATURES = [
   {
     icon: KeyRound,
-    tone: 'warn' as const,
     title: 'Hardcoded secrets',
     desc: 'Anthropic, OpenAI, AWS, Stripe, GitHub, and JWT keys committed to source — including secrets leaking through NEXT_PUBLIC_* vars.',
   },
   {
     icon: Lock,
-    tone: 'brand' as const,
     title: 'Missing auth checks',
     desc: 'API routes that read or mutate data without verifying the caller — the single most common bug in indie-hacker backends.',
   },
   {
     icon: Database,
-    tone: 'cyan' as const,
     title: 'IDOR in queries',
     desc: 'Insecure direct object references in Prisma and raw SQL where a user-supplied id is trusted without an ownership check.',
   },
   {
     icon: Globe,
-    tone: 'violet' as const,
     title: 'SSRF & open redirects',
     desc: 'User-controlled URLs passed to fetch or redirect that let attackers reach internal services or phish your users.',
   },
   {
     icon: Bug,
-    tone: 'danger' as const,
     title: 'SQL & command injection',
     desc: 'Raw queries and eval/exec calls built from untrusted input — the classics that still ship in production every week.',
   },
   {
     icon: Cookie,
-    tone: 'brand' as const,
     title: 'Insecure config',
     desc: 'Wildcard CORS, missing cookie flags, weak JWT settings, and other misconfigurations that quietly widen your attack surface.',
   },
@@ -358,16 +348,18 @@ function SectionHeading({
   title,
   subtitle,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   subtitle?: string;
 }): React.ReactElement {
   return (
     <div className="mx-auto max-w-2xl text-center">
-      <Reveal as="p" className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">
-        {eyebrow}
-      </Reveal>
-      <Reveal as="h2" delay={60} className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+      {eyebrow && (
+        <Reveal as="p" className="text-sm font-medium text-brand">
+          {eyebrow}
+        </Reveal>
+      )}
+      <Reveal as="h2" delay={60} className="mt-3 text-balance text-3xl font-semibold tracking-[-0.01em] sm:text-4xl">
         {title}
       </Reveal>
       {subtitle && (
@@ -379,28 +371,18 @@ function SectionHeading({
   );
 }
 
-const TONES: Record<string, string> = {
-  brand: 'bg-brand/10 text-brand',
-  cyan: 'bg-cyan/10 text-cyan',
-  violet: 'bg-violet/10 text-violet',
-  warn: 'bg-warn/10 text-warn',
-  danger: 'bg-danger/10 text-danger',
-};
-
 function FeatureCard({
   icon: Icon,
   title,
   desc,
-  tone,
 }: {
   icon: (p: { className?: string }) => React.ReactElement;
   title: string;
   desc: string;
-  tone: keyof typeof TONES;
 }): React.ReactElement {
   return (
     <div className="card group h-full">
-      <div className={`grid h-11 w-11 place-items-center rounded-xl ${TONES[tone]}`}>
+      <div className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-white/[0.02] text-fg transition-colors group-hover:border-brand/40 group-hover:text-brand">
         <Icon className="h-5 w-5" />
       </div>
       <h3 className="mt-5 text-base font-semibold text-fg">{title}</h3>
@@ -501,18 +483,18 @@ function PricingCard({
 }): React.ReactElement {
   return (
     <div
-      className={`relative flex h-full flex-col rounded-2xl border p-7 ${
+      className={`relative flex h-full flex-col rounded-xl border p-7 ${
         featured
-          ? 'border-brand/40 bg-gradient-to-b from-brand/[0.08] to-transparent shadow-glow'
+          ? 'border-brand/35 bg-brand/[0.03]'
           : 'border-line/70 bg-surface/40'
       }`}
     >
       {featured && (
-        <span className="absolute -top-3 right-6 rounded-full bg-brand px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-bg">
+        <span className="absolute -top-2.5 right-6 rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-medium text-bg">
           Most popular
         </span>
       )}
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">{name}</h3>
+      <h3 className="text-sm font-semibold text-muted">{name}</h3>
       <div className="mt-3 flex items-end gap-1">
         <span className="text-4xl font-semibold text-fg">{price}</span>
         <span className="pb-1 text-sm text-faint">{period}</span>
@@ -527,7 +509,7 @@ function PricingCard({
         ))}
       </ul>
       <a href={href} className={`mt-8 ${featured ? 'btn-primary' : 'btn-ghost'} w-full`}>
-        {cta} <ArrowRight className="h-4 w-4" />
+        {cta}
       </a>
     </div>
   );
