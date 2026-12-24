@@ -17,6 +17,8 @@ npm run db:push
 npm run db:generate
 ```
 
+Upgrading from an earlier version? `db:push` adds a unique rule on scans. It stops with an error if one commit already has several rows in `Scan`, so remove the extra ones first.
+
 ## 2. GitHub App
 
 Create an App at <https://github.com/settings/apps/new>:
@@ -39,7 +41,7 @@ GITHUB_APP_PRIVATE_KEY=     # the .pem contents, with newlines written as \n
 FREE_TIER_SCANS_PER_MONTH=50
 ```
 
-Every scan spends your Anthropic credit, and anyone can install a public App. `FREE_TIER_SCANS_PER_MONTH` limits each free installation, and `VULNSIFT_MAX_REVIEWS` limits each scan. Also set a spend limit in the Anthropic console.
+Every scan spends your Anthropic credit, and anyone can install a public App. `FREE_TIER_SCANS_PER_MONTH` limits each free installation. `VULNSIFT_MAX_REVIEWS` and `VULNSIFT_MAX_COST_USD` limit each scan. Also set a spend limit in the Anthropic console.
 
 Keep `REVIEW_TOOL_ENABLED` empty. The review tool has no login.
 

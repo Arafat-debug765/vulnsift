@@ -3,39 +3,16 @@ rules:
   - id: missing-auth-check-in-api-route
     patterns:
       - pattern-either:
-          - pattern: export async function $METHOD(...) { ... }
-          - pattern: export function $METHOD(...) { ... }
-          - pattern: export const $METHOD = async (...) => { ... }
+          - pattern: 'export async function $METHOD(...) { $...BODY }'
+          - pattern: 'export function $METHOD(...) { $...BODY }'
+          - pattern: 'export const $METHOD = async (...) => { $...BODY }'
       - metavariable-regex:
           metavariable: $METHOD
           regex: '^(GET|POST|PUT|DELETE|PATCH)$'
       # Calls, not words: a comment saying "auth" must not silence this rule.
-      - pattern-not: 'export async function $METHOD(...) { ... <... auth(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... getServerSession(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... getSession(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... $X.getSession(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... getUser(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... $X.getUser(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... currentUser(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... requireAuth(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... requireUser(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... getToken(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... verifyToken(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... $X.constructEvent(...) ...>; ... }'
-      - pattern-not: 'export async function $METHOD(...) { ... <... $X.verify(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... auth(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... getServerSession(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... getSession(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... $X.getSession(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... getUser(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... $X.getUser(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... currentUser(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... requireAuth(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... requireUser(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... getToken(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... verifyToken(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... $X.constructEvent(...) ...>; ... }'
-      - pattern-not: 'export const $METHOD = async (...) => { ... <... $X.verify(...) ...>; ... }'
+      - metavariable-regex:
+          metavariable: $...BODY
+          regex: '(?is)^(?!(?:.*\n)?(?:(?!//|/\*|\n)(?!(?<=\n)\s*\*).)*?(\b\w*(auth|session|currentuser|getuser|requireuser|token|permission|verify|signature|constructevent|isadmin|requireadmin|checkaccess|guard)\w*\s*\(|\b(req|request|ctx|context|c|locals|state)\.(user|session|auth|userid)\b)).*$'
     message: >-
       Next.js route handler with no visible auth check. If it reads or changes
       user data, anyone can call it.
@@ -44,7 +21,44 @@ rules:
         - "**/app/**/route.ts"
         - "**/app/**/route.js"
         - "**/app/**/route.tsx"
-    languages: [typescript, javascript]
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: auth }
+
+  # The handler is the only argument, so no middleware checks the caller.
+  - id: route-without-auth
+    patterns:
+      - pattern-either:
+          - pattern: '$APP.$VERB($PATH, (...) => { $...BODY })'
+          - pattern: '$APP.$VERB($PATH, async (...) => { $...BODY })'
+          - pattern: '$APP.$VERB($PATH, function (...) { $...BODY })'
+          - pattern: '$APP.$VERB($PATH, async function (...) { $...BODY })'
+      - metavariable-regex:
+          metavariable: $VERB
+          regex: '^(get|post|put|patch|delete|all)$'
+      - pattern-not: $APP.get("/", ...)
+      # Handlers that only say "method not allowed".
+      - pattern-not: '$APP.$VERB($PATH, (...) => { $RES.status(405).$SEND(...); })'
+      - pattern-not: '$APP.$VERB($PATH, async (...) => { $RES.status(405).$SEND(...); })'
+      # Pages and endpoints that are meant to be public.
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: '(?i)^[''"`]/(?!.*(login|logout|signin|signup|register|health|status|ping|ready|live|version|favicon|robots|metrics|callback|webhook|\.well-known|public|static|docs)).+'
+      - metavariable-regex:
+          metavariable: $...BODY
+          regex: '(?is)^(?!(?:.*\n)?(?:(?!//|/\*|\n)(?!(?<=\n)\s*\*).)*?(\b\w*(auth|session|currentuser|getuser|requireuser|token|permission|verify|signature|constructevent|isadmin|requireadmin|checkaccess|guard)\w*\s*\(|\b(req|request|ctx|context|c|locals|state)\.(user|session|auth|userid)\b)).*$'
+    message: Route with no auth middleware and no visible auth check in the handler. If it reads or changes private data, anyone can call it.
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: { category: auth }
+
+  - id: public-procedure-mutation
+    pattern-either:
+      - pattern: publicProcedure.mutation(...)
+      - pattern: publicProcedure.$A(...).mutation(...)
+      - pattern: publicProcedure.$A(...).$B(...).mutation(...)
+    message: tRPC mutation that anyone can call without signing in. Use a protected procedure unless it is meant to be public.
+    languages: [javascript, typescript]
     severity: WARNING
     metadata: { category: auth }
 

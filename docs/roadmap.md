@@ -12,18 +12,25 @@ VulnSift is free and open source, and stays that way. The aim is a security tool
 
 - [x] Benchmark on real, published vulnerabilities ([method and results](../benchmark/README.md))
 - [ ] Label the 40 sampled alerts by hand
-- [ ] Run the Claude review and publish how many false alarms it removes and how many real bugs it wrongly drops
+- [x] Run the Claude review on known bugs: it kept 33 of 39, rejected 3 and was unsure about 3
+- [ ] Compare Sonnet 5.6 and Haiku 5.5 with the default model on the practice cases. Haiku costs 1/40 as much
+- [ ] Show the reviewer who calls a flagged function. All three "unsure" bugs depended on code like that
+- [ ] After labelling, publish how many false alarms the review removes
 
 Done when anyone can reproduce the numbers with one command.
 
 ## 2. Improve detection
 
-The baseline shows the rules find command injection and little else.
+The first baseline showed the rules find command injection and little else.
 
-- [ ] Split the cases by date. Write rules against the older ones and report results on the newer ones, so rules are not fitted to the test
-- [ ] Build a second set from applications, which is what the rules are written for
-- [ ] Improve one class at a time, starting with SQL injection and SSRF
-- [ ] Until a class improves, say plainly in the README that coverage is limited
+- [x] Split the cases by date. Write rules against the older ones and report results on the newer ones, so rules are not fitted to the test
+- [x] Build a second set from applications, which is what the rules are written for
+- [x] Widen the rules for every class: 30 to 54 of 340 unseen bugs
+- [x] Show the reviewer the helpers a check relies on, and let it answer "unsure"
+- [x] List every request handler, so an agent can review access checks
+- [ ] Measure and cut false alarms. Alerts more than doubled with the wider rules
+- [ ] Improve IDOR, missing authorization and code injection, which are still weak
+- [x] Say plainly in the README that coverage is limited
 
 Done when at least two more classes improve on the held-out cases without a jump in false alarms.
 

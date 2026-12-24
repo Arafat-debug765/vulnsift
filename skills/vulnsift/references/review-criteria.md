@@ -24,10 +24,27 @@ Reject when any of these hold:
 - The value is a documented placeholder or a key meant to be public, such as a Stripe `pk_` key.
 - It is a style concern with no realistic attack.
 
+## Unsure
+
+A name proves nothing. `sanitizeUrl()` or `requireOwner()` may do nothing at all, so judge a helper only by code you have read.
+
+Answer "unsure" when the result depends on project code you were not shown, and name that code. Never reject because an unseen helper sounds safe, and never confirm because a check might be missing somewhere you cannot see. If the shown code settles it either way, do not answer "unsure".
+
+## Access checks
+
+For missing auth and ownership findings, answer these in order:
+
+1. Which value does the caller control?
+2. Which record does it select?
+3. Which check runs before that record is read or changed, and does it stop the request when it fails?
+4. Does that check cover this same record? Checking the parent is not enough if the child is then loaded by its own ID alone.
+
+Reject only when you can point to the check, or when the data is meant to be public.
+
 ## Confidence
 
 - **high**: you can describe a working attack in one or two sentences.
-- **medium**: it depends on code you cannot see, such as callers or middleware.
+- **medium**: the attack works in the code shown, but one detail is assumed.
 - **low**: it needs several unlikely conditions.
 
 ## Writing it up

@@ -26,7 +26,7 @@ function result(findings: ReviewedFinding[], warnings: string[] = []): ScanResul
     warnings,
     stats: {
       filesScanned: 1, semgrepFindings: findings.length, confirmedFindings: n((f) => f.confirmed),
-      falsePositives: n((f) => !f.confirmed && !f.unreviewed), unreviewed: n((f) => f.unreviewed),
+      falsePositives: n((f) => !f.confirmed && !f.unreviewed && !f.unsure), unreviewed: n((f) => f.unreviewed),
       durationMs: 1000, tokensUsed: { input: 0, output: 0 },
     },
   };
@@ -49,6 +49,12 @@ test('a clean scan reads as clean; a failed review or a warning never does', () 
   assert.match(renderComment(result([], ['x.js skipped'])), /incomplete[\s\S]*x\.js skipped/i);
 });
 
+test('an unsure verdict is listed for a person, not hidden or counted as a false positive', () => {
+  const body = renderComment(result([finding({ confirmed: false, unsure: true, llmExplanation: 'requireOwner is not shown' })]));
+  assert.match(body, /Please check[\s\S]*src\/db\.ts:10[\s\S]*requireOwner is not shown/);
+  assert.doesNotMatch(body, /incomplete/i);
+});
+
 test('comment neutralises HTML, links, images and mentions', () => {
   const evil = '</details><img src=x> @admin ![a](https://evil.test/?q=1) [click](https://evil.test) www.evil.test';
   const body = renderComment(result([finding({ filePath: `a${evil}.js`, llmExplanation: evil, suggestedFix: '```\n</details>\n@admin' })]));
@@ -65,12 +71,14 @@ test('comment stays under the GitHub size limit and says what it dropped', () =>
 });
 
 test('parseVerdict accepts plain and fenced JSON, and rejects anything unclear', () => {
-  const json = '{"confirmed":true,"confidence":"medium","explanation":"e","suggestedFix":"f"}';
+  const json = '{"verdict":"real","confidence":"medium","explanation":"e","suggestedFix":"f"}';
   const want = { confirmed: true, confidence: 'medium', llmExplanation: 'e', suggestedFix: 'f' };
   assert.deepEqual(parseVerdict(json), want);
   assert.deepEqual(parseVerdict('```json\n' + json + '\n```'), want);
-  assert.equal(parseVerdict('{"confirmed":true,"confidence":"sure"}')?.confidence, 'low');
-  for (const bad of ['not json', '{}', 'null', '{"confirmed":"false"}']) assert.equal(parseVerdict(bad), null, bad);
+  assert.equal(parseVerdict('{"verdict":"real","confidence":"sure"}')?.confidence, 'low');
+  const unsure = parseVerdict('{"verdict":"unsure","explanation":"requireOwner is not shown"}');
+  assert.ok(unsure?.unsure && !unsure.confirmed);
+  for (const bad of ['not json', '{}', 'null', '{"verdict":"maybe"}', '{"confirmed":true}']) assert.equal(parseVerdict(bad), null, bad);
 });
 
 test('prompt wraps scanned code in a boundary it cannot predict', () => {

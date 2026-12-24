@@ -1,21 +1,120 @@
 # SQL, command and HTML injection, plus wildcard CORS.
 rules:
   - id: raw-sql-with-user-input
-    pattern-either:
-      # No spaces around ${...}: Semgrep matches template text literally.
-      - pattern: $DB.query(`...${$INPUT}...`, ...)
-      - pattern: $DB.execute(`...${$INPUT}...`, ...)
-      - pattern: $DB.raw(`...${$INPUT}...`, ...)
-      - pattern: $DB.unsafe(`...${$INPUT}...`, ...)
-      - pattern: $DB.query("..." + $INPUT, ...)
-      - pattern: $DB.query($A + $INPUT, ...)
+    patterns:
+      - pattern-either:
+          # No spaces around ${...}: Semgrep matches template text literally.
+          - pattern: $DB.query(`...${$INPUT}...`, ...)
+          - pattern: $DB.execute(`...${$INPUT}...`, ...)
+          - pattern: $DB.raw(`...${$INPUT}...`, ...)
+          - pattern: $DB.unsafe(`...${$INPUT}...`, ...)
+          - pattern: $DB.query("..." + $INPUT, ...)
+          - pattern: $DB.query($A + $INPUT, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern: $DB.$queryRawUnsafe($Q, ...)
+                  - pattern: $DB.$executeRawUnsafe($Q, ...)
+              - pattern-not: $DB.$queryRawUnsafe("...", ...)
+              - pattern-not: $DB.$executeRawUnsafe("...", ...)
+      # Constant text, including fixed strings joined with +.
+      - pattern-not: $DB.query("...", ...)
+    message: SQL built by joining strings. Pass values as query parameters (or use Prisma's tagged `$queryRaw`).
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  # The query is built first and run later, so raw-sql-with-user-input misses it.
+  - id: sql-built-in-variable
+    mode: taint
+    pattern-sources:
       - patterns:
           - pattern-either:
-              - pattern: $DB.$queryRawUnsafe($Q, ...)
-              - pattern: $DB.$executeRawUnsafe($Q, ...)
-          - pattern-not: $DB.$queryRawUnsafe("...", ...)
-          - pattern-not: $DB.$executeRawUnsafe("...", ...)
-    message: SQL built by joining strings. Pass values as query parameters (or use Prisma's tagged `$queryRaw`).
+              - pattern: '`...${$X}...`'
+              - pattern: $A + $B
+          - pattern-not: '"..."'
+          - pattern-regex: '(?is).*\b(select\b.+\bfrom|insert\s+into|update\b.+\bset|delete\s+from|where\b|order\s+by\b|values\s*\().*'
+    pattern-sanitizers:
+      - pattern: Number(...)
+      - pattern: parseInt(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.query($Q, ...)
+              - pattern: $DB.execute($Q, ...)
+              - pattern: $DB.raw($Q, ...)
+              - pattern: $DB.unsafe($Q, ...)
+              - pattern: $DB.prepare($Q, ...)
+          # Built in place: raw-sql-with-user-input reports those.
+          - metavariable-pattern:
+              metavariable: $Q
+              patterns:
+                - pattern-not: '`...${$X}...`'
+                - pattern-not: $A + $B
+          - focus-metavariable: $Q
+    message: SQL is built by joining strings, then run. Pass values as query parameters instead.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  - id: sql-text-with-value
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$FN(`...${$X}...`, ...)
+          - pattern: '$DB.$FN({ ..., $KEY: `...${$X}...`, ... }, ...)'
+      - pattern-regex: '(?is).*\b(select\b.+\bfrom|insert\s+into|update\b.+\bset|delete\s+from)\b.*'
+      - metavariable-regex:
+          metavariable: $FN
+          regex: '^(all|get|run|each|prepare|exec|query|queryRaw|command|execute)$'
+      - pattern-not: $DB.query(`...${$X}...`, ...)
+      - pattern-not: $DB.execute(`...${$X}...`, ...)
+    message: SQL text with a runtime value in it. Pass values as query parameters instead.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  # These helpers switch escaping off.
+  - id: sql-unescaped-helper
+    patterns:
+      - pattern-either:
+          - pattern: sql.raw($X)
+          - pattern: sql.unsafe($X, ...)
+          - pattern: Prisma.raw($X)
+          - pattern: new ParameterizedSQL(`...${$V}...`, ...)
+      - pattern-not: sql.raw("...")
+      - pattern-not: sql.unsafe("...", ...)
+      - pattern-not: Prisma.raw("...")
+    message: A runtime value goes into SQL without escaping. Use a bound parameter, or check it against a fixed list.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  - id: sql-raw-fragment
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$FN(`...${$X}...`, ...)
+          - pattern: $DB.$FN($A + $B, ...)
+      - metavariable-regex:
+          metavariable: $FN
+          regex: '^(whereRaw|orWhereRaw|andWhereRaw|havingRaw|orderByRaw|groupByRaw|joinRaw|fromRaw|literal)$'
+    message: Raw SQL fragment built by joining strings. Use bindings, for example whereRaw('a = ?', [value]).
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  # A quote right before ${...} means a value is pasted in as a SQL string.
+  - id: sql-quoted-interpolation
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-regex: '\b(SELECT|INSERT INTO|UPDATE|DELETE FROM|WHERE|WHEN|VALUES|AND|OR|IN|LIKE|ILIKE)\b(\\.|[^`;\\]){0,200}?''%?\$\{'
+              - pattern-inside: '`...${$X}...`'
+          - pattern-regex: '\bIN\s*\(\s*\$\{[^;]{0,80}?`''\$\{'
+          - pattern: $LIST.join("','")
+      - pattern-not-inside: $DB.query(...)
+      - pattern-not-inside: $DB.execute(...)
+      - pattern-not-inside: $DB.raw(...)
+      - pattern-not-inside: $DB.unsafe(...)
+    message: A value is pasted between quotes in SQL text. A quote inside the value breaks out of the string. Pass it as a query parameter.
     languages: [javascript, typescript]
     severity: ERROR
     metadata: { category: injection }
@@ -23,17 +122,72 @@ rules:
   - id: exec-with-user-input
     patterns:
       - pattern-either:
-          - pattern: exec($CMD, ...)
-          - pattern: execSync($CMD, ...)
-          - pattern: execAsync($CMD, ...)
-          - pattern: child_process.exec($CMD, ...)
-          - pattern: child_process.execSync($CMD, ...)
-          - pattern: 'spawn($CMD, ..., { ..., shell: true, ... })'
+          - patterns:
+              - pattern: $F($CMD, ...)
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(exec|execSync|execAsync|execPromise|execP|execCommand|_exec)$'
+          - patterns:
+              - pattern: $M.$F($CMD, ...)
+              - metavariable-regex:
+                  metavariable: $M
+                  regex: '(?i)^(child_?process|_childprocess|cp|childproc|shell|shelljs|sh|util|utils|ssh|conn|client|this)$'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(exec|execSync|execAsync|execPromise|execCommand|_exec)$'
+          - patterns:
+              - pattern-either:
+                  - pattern: '$F($CMD, ..., { ..., shell: $S, ... })'
+                  - pattern: '$M.$F($CMD, ..., { ..., shell: $S, ... })'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(spawn|spawnSync|execFile|execFileSync|execa)$'
+              - metavariable-regex:
+                  metavariable: $S
+                  regex: '^(?!false$).*'
+              - pattern-not: '$F("...", ["...", ...], { ..., shell: $S, ... })'
       - pattern-not: $F("...", ...)
-      - pattern-not: child_process.$F("...", ...)
+      - pattern-not: $M.$F("...", ...)
     message: Shell command built at runtime. If any part comes from a user, they can run commands. Use execFile() with an argument array.
     languages: [javascript, typescript]
     severity: ERROR
+    metadata: { category: injection }
+
+  # sh -c, cmd /c and PowerShell parse their argument as a command line.
+  - id: exec-shell-interpreter
+    patterns:
+      - pattern-either:
+          - pattern: '$F($SH, [..., $FLAG, $CMD, ...], ...)'
+          - pattern: '$M.$F($SH, [..., $FLAG, $CMD, ...], ...)'
+      - metavariable-regex:
+          metavariable: $F
+          regex: '^(spawn|spawnSync|execFile|execFileSync|execFileAsync|execa|spawnPty)$'
+      - metavariable-regex:
+          metavariable: $FLAG
+          regex: '(?i)^[''"`](-l?i?c|-lc|/c|/d|/s|-command|-encodedcommand)[''"`]$'
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: '^(?![''"]).*'
+    message: A runtime value is passed to a shell as a command line. If any part comes from a user, they can run commands. Run the program directly with an argument array.
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: { category: injection }
+
+  # The open package starts a program, so a crafted URL can reach the shell or a local app.
+  - id: exec-open-url
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: open($URL, ...)
+              - pattern-inside: |
+                  import open from 'open';
+                  ...
+          - pattern: $SHELL.openExternal($URL, ...)
+      - pattern-not: open("...", ...)
+      - pattern-not: $SHELL.openExternal("...", ...)
+    message: A runtime URL is opened with the operating system. Check that it is http or https first.
+    languages: [javascript, typescript]
+    severity: WARNING
     metadata: { category: injection }
 
   - id: eval-user-input
@@ -41,9 +195,18 @@ rules:
       - pattern-either:
           - pattern: eval($INPUT)
           - pattern: new Function(..., $INPUT)
-          - pattern: vm.runInNewContext($INPUT, ...)
+          - pattern: Function(..., $INPUT)
+          - pattern: new AsyncFunction(..., $INPUT)
+          - pattern: $VM.runInNewContext($INPUT, ...)
+          - pattern: $VM.runInContext($INPUT, ...)
+          - pattern: $VM.runInThisContext($INPUT, ...)
+          - pattern: $VM.compileFunction($INPUT, ...)
+          - pattern: new vm.Script($INPUT, ...)
+          - pattern: $P.evaluate(`...${$INPUT}...`, ...)
+          - pattern: $W.executeJavaScript(`...${$INPUT}...`, ...)
       - pattern-not: eval("...")
       - pattern-not: new Function("...")
+      - pattern-not: Function("...")
     message: Code is executed from a variable. If a user controls it, they control the process.
     languages: [javascript, typescript]
     severity: ERROR
@@ -55,6 +218,14 @@ rules:
       - pattern: $RES.header("Access-Control-Allow-Origin", "*")
       - pattern: $HEADERS.set("Access-Control-Allow-Origin", "*")
       - pattern: '({ ..., "Access-Control-Allow-Origin": "*", ... })'
+      # With no options the cors packages allow every origin.
+      - pattern: cors()
+      - pattern: $APP.enableCors()
+      - pattern: 'cors({ ..., origin: "*", ... })'
+      # true, or echoing the header back, also allows every origin.
+      - pattern: 'cors({ ..., origin: true, ... })'
+      - pattern: $RES.setHeader("Access-Control-Allow-Origin", $REQ.headers.origin)
+      - pattern: $RES.header("Access-Control-Allow-Origin", $REQ.headers.origin)
     message: CORS allows every origin, so any website can read this response. List the origins you trust.
     languages: [javascript, typescript]
     severity: WARNING

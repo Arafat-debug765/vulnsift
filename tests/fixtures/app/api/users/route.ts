@@ -5,6 +5,7 @@
 export async function GET(req: Request): Promise<Response> {
   // This comment mentions auth() and must not silence the rule.
   const id = new URL(req.url).searchParams.get('id');
+  // checked by auth() elsewhere
   // ruleid: idor-direct-id-query
   return Response.json(await prisma.user.findUnique({ where: { id } }));
 }

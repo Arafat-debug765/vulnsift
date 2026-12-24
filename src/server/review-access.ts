@@ -21,7 +21,8 @@ export function denyReviewAccess(req: Request): NextResponse | null {
     if (!LOCAL_HOST.test(req.headers.get('host') ?? '')) return new NextResponse(null, { status: 403 });
   }
   // With no login, any website open in the same browser could post judgments.
-  if (req.method !== 'GET' && req.headers.get('sec-fetch-site') === 'cross-site') {
+  // "same-site" includes every other port on localhost.
+  if (req.method !== 'GET' && !['same-origin', 'none', null].includes(req.headers.get('sec-fetch-site'))) {
     return new NextResponse(null, { status: 403 });
   }
   return null;

@@ -14,6 +14,7 @@ In scope:
 - Anything that lets a scanned pull request read files outside its checkout or run code on the scanner host.
 - The GitHub Action (`action.yml`) and the agent skill (`skills/vulnsift/`).
 - Anything that makes a failed or partial scan look clean.
+- Secrets from scanned code that reach Claude, a comment or a log unmasked.
 - Leaks of the Anthropic key or GitHub tokens into comments, logs or the database.
 
 Out of scope: missed detections and false positives in scan results. Those are quality issues, so please open a normal issue for them.

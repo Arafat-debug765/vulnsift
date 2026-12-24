@@ -21,6 +21,25 @@ export const maxDuration = 300;
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024; // GitHub's own payload limit
 const GIT_TIMEOUT_MS = 120_000;
+const MAX_ATTEMPTS = 3; // a commit whose scan fails costs money each time
+const STALE_MS = 15 * 60_000; // past maxDuration, so the process has died
+
+/** The body as text, or null once it passes the limit. The sender is not verified yet. */
+async function readBody(req: NextRequest): Promise<string | null> {
+  // Content-Length can be missing or wrong, so count what arrives.
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = req.body?.getReader();
+  for (let part = await reader?.read(); part && !part.done; part = await reader?.read()) {
+    size += part.value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader?.cancel();
+      return null;
+    }
+    chunks.push(part.value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const secret = process.env.GITHUB_APP_WEBHOOK_SECRET;
@@ -37,7 +56,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
   }
 
-  const body = await req.text();
+  const body = await readBody(req);
+  if (body === null) return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
   const { Webhooks } = await import('@octokit/webhooks');
   const verified = await new Webhooks({ secret }).verify(body, signature).catch(() => false);
   if (!verified) return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
@@ -113,18 +133,23 @@ async function handlePullRequest(payload: any): Promise<void> {
     return;
   }
   // GitHub redelivers webhooks, and a delivery can be replayed.
-  const done = await prisma.scan.findFirst({
-    where: { repoId: repoRecord.id, prNumber, commitSha, status: { not: 'failed' } },
-  });
-  if (done) return;
+  const earlier = await prisma.scan.findMany({ where: { repoId: repoRecord.id, prNumber, commitSha } });
+  const over = (s: { status: string; startedAt: Date }) =>
+    s.status === 'failed' || (s.status === 'running' && Date.now() - s.startedAt.getTime() > STALE_MS);
+  if (!earlier.every(over) || earlier.length >= MAX_ATTEMPTS) return;
   if (await overQuota(installationId)) {
     console.warn(`Installation ${installationId} reached its monthly scan limit; skipping PR ${prNumber}`);
     return;
   }
 
+  // Two deliveries at once pick the same attempt number, and the database accepts one.
   const record = await prisma.scan.create({
-    data: { repoId: repoRecord.id, prNumber, commitSha, status: 'running' },
+    data: { repoId: repoRecord.id, prNumber, commitSha, attempt: earlier.length, status: 'running' },
+  }).catch((err) => {
+    if (err?.code === 'P2002') return null;
+    throw err;
   });
+  if (!record) return;
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vulnsift-'));
   try {
     const octokit = await getInstallationOctokit(installationId);
@@ -133,7 +158,7 @@ async function handlePullRequest(payload: any): Promise<void> {
     });
     const changedFiles = files.filter((f) => f.status !== 'removed').map((f) => f.filename);
 
-    const token = await getInstallationToken(installationId);
+    const token = await getInstallationToken(installationId, payload.repository.id);
     await runGit(['init', '--quiet', dir]);
     await runGit(['-C', dir, 'fetch', '--quiet', '--depth', '1', `https://github.com/${owner}/${repo}.git`, commitSha], token);
     await runGit(['-C', dir, 'checkout', '--quiet', '--detach', 'FETCH_HEAD']);
@@ -152,7 +177,7 @@ async function handlePullRequest(payload: any): Promise<void> {
         confirmedFindings: stats.confirmedFindings,
         falsePositives: stats.falsePositives,
         durationMs: stats.durationMs,
-        inputTokens: stats.tokensUsed.input,
+        inputTokens: stats.tokensUsed.input + (stats.tokensUsed.cacheRead ?? 0) + (stats.tokensUsed.cacheWrite ?? 0),
         outputTokens: stats.tokensUsed.output,
         findings: {
           create: result.findings.map((f) => ({
@@ -190,7 +215,9 @@ async function handlePullRequest(payload: any): Promise<void> {
 function runGit(args: string[], token?: string): Promise<void> {
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? '',
-    HOME: os.tmpdir(), // ignore the host's own git config
+    // Ignore the host's git config. The shared temp folder must not supply one either.
+    HOME: os.devNull,
+    GIT_CONFIG_GLOBAL: os.devNull,
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     GIT_LFS_SKIP_SMUDGE: '1',
@@ -203,7 +230,7 @@ function runGit(args: string[], token?: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const proc = spawn('git', args, { stdio: ['ignore', 'ignore', 'pipe'], env: env as NodeJS.ProcessEnv, timeout: GIT_TIMEOUT_MS });
     let stderr = '';
-    proc.stderr.on('data', (c) => (stderr += c));
+    proc.stderr.on('data', (c) => { if (stderr.length < 10_000) stderr += c; });
     proc.on('error', reject);
     proc.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`git failed (${code ?? 'timed out'}): ${stderr.slice(0, 500)}`))));
   });

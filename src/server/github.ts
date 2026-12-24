@@ -20,9 +20,12 @@ export async function getInstallationOctokit(installationId: number): Promise<Oc
   return (await getApp().getInstallationOctokit(installationId)) as unknown as Octokit;
 }
 
-export async function getInstallationToken(installationId: number): Promise<string> {
+/** A token that can only read this one repository. It is handed to git. */
+export async function getInstallationToken(installationId: number, repositoryId: number): Promise<string> {
   const octokit = await getInstallationOctokit(installationId);
-  const auth = (await octokit.auth({ type: 'installation' })) as { token: string };
+  const auth = (await octokit.auth({
+    type: 'installation', repositoryIds: [repositoryId], permissions: { contents: 'read' },
+  })) as { token: string };
   return auth.token;
 }
 
