@@ -159,7 +159,7 @@ With the Claude API you pay per candidate, not per line of code. One benchmark r
 
 | Model | Price per million tokens, input / output | Accuracy here |
 | --- | --- | --- |
-| `claude-opus-5-5` (default) | $4 / $20 | [33 of 39 known bugs kept](benchmark/README.md) |
+| `claude-opus-5-5` (default) | $4 / $20 | [33 of 39 known bugs kept, but most prompts held advisory IDs](benchmark/README.md) |
 | `claude-sonnet-5-6` | $2 / $10 | Not measured |
 | `claude-haiku-5-5` | $0.10 / $0.50 | Not measured |
 

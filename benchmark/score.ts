@@ -26,6 +26,11 @@ export interface BenchmarkCase {
   files: { path: string; changed: [number, number][] }[];
 }
 
+/** Cases are downloaded into folders named after their advisory. The model must not see that name, so take it off helper paths. */
+export function withoutCaseId<T extends { file: string }>(helpers: T[], id: string): T[] {
+  return helpers.map((h) => (h.file.startsWith(`${id}/`) ? { ...h, file: h.file.slice(id.length + 1) } : h));
+}
+
 export interface Alert {
   ruleId: string;
   path: string;
