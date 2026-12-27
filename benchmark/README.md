@@ -30,7 +30,7 @@ The rules find half of the command injection, some SQL injection, SSRF and missi
 
 ### What the gain costs
 
-- **More to review.** Alerts on the 757 files rose from 228 to 531. On the 40-alert hand-labelled sample from fixed code (see "False alarms"), all 40 were false alarms, so most of the extra alerts are expected to be noise that the review layer must filter.
+- **More to review.** Alerts on the 757 files rose from 228 to 531. All 40 alerts in a sample from fixed code are marked as false alarms, but it is not certain who decided those labels (see "False alarms"), so they do not show how much of the extra is noise.
 - **Some hits are easy.** The two missing-auth rules flag a whole route handler, so any fix inside it counts as a hit. Without those two rules the result is 45 of 340, up from 27.
 - **Small samples.** Most of the differences per class are a few bugs.
 
@@ -80,7 +80,7 @@ The reviewer now gets the whole function around a match, the code of the project
 
 Rules and review together report 33 of 186 bugs (18%).
 
-- **This does not measure false alarms.** Every alert sent was on a known bug, so a reviewer that always answered "real" would score 100%. Measuring false alarms needs the hand labels.
+- **This does not measure false alarms.** Every alert sent was on a known bug, so a reviewer that always answered "real" would score 100%. Measuring false alarms needs labels made independently by people, which do not exist yet.
 - The three rejected bugs are rated low, low and medium. Claude argued that two need no untrusted input (a build script and a command-line argument) and that the third exposes no private data.
 - All three unsure answers depended on callers or on where a router is mounted. Only files changed by the fix are downloaded here, so a real project would often have that code.
 - The run used 183,030 input and 55,088 output tokens, about $1.80.
@@ -105,9 +105,11 @@ The expected answers come from the published advisories and fixes, not from Vuln
 
 ### False alarms
 
-Code after a fix is not automatically safe, because some published fixes are incomplete. So false alarms are measured on `labels.json`: up to 40 alerts from fixed code, at most two per project, picked in hash order. A person labels each one before seeing Claude's answer.
+Code after a fix is not automatically safe, because some published fixes are incomplete. So false alarms are measured on `labels.json`: up to 40 alerts from fixed code, at most two per project, picked in hash order. The plan is for people to label each one before seeing Claude's answer. That has not been done.
 
-All 40 were labelled false alarms: every alert fired on a sink whose input was parameterised, validated, shell-escaped via an argv array, behind an SSRF guard, authorization-checked, a constant, or operator-controlled with no remote-attacker path. None was a genuine issue the fix had missed. Each `reason` in `labels.json` records the call. Ten were borderline — they turned on caller or deployment context a single changed file cannot show — so the true rate could be as high as 39 of 40 if one of those is in fact real. The reading stands: on already-fixed code the wider rules are almost all noise, which is what the review layer is for.
+**Correction, 2026-12-28:** an earlier version of this page said a person labelled these 40 alerts before seeing Claude's answer. That cannot be confirmed: Claude helped write them, and there is no record of who made each decision. Do not count them as human labels, and do not use them to score a Claude review.
+
+All 40 are marked as false alarms, ten of them borderline. The reasons are in `labels.json`. They will be replaced by labels that people make independently.
 
 ## Limits
 

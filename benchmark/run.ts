@@ -186,8 +186,8 @@ async function main(): Promise<void> {
   console.log('\nClaude review\n');
   console.log(`  Published bugs still reported      ${rate(kept.length, bugCases.length)}`);
   console.log(`  Published bugs marked unsure       ${rate(asked.length, bugCases.length)}`);
-  console.log(`  Hand-labelled real issues kept     ${rate(real.filter((l) => said(l.found, 'real')).length, real.length)}`);
-  console.log(`  Hand-labelled false alarms removed ${rate(noise.filter((l) => said(l.found, 'false_alarm')).length, noise.length)}`);
+  console.log(`  Labelled real issues kept          ${rate(real.filter((l) => said(l.found, 'real')).length, real.length)}`);
+  console.log(`  Labelled false alarms removed      ${rate(noise.filter((l) => said(l.found, 'false_alarm')).length, noise.length)}`);
   console.log(`  Alerts with no verdict             ${bugs.concat(labels.map((l) => l.found)).filter((f) => said(f, 'failed')).length}`);
   console.log(`  Tokens                             ${tokens.input + tokens.cacheRead + tokens.cacheWrite} input (${tokens.cacheRead} from cache) + ${tokens.output} output`);
   console.log(`  Cost                               ${costOf(tokens)?.toFixed(2) ?? 'unknown'} USD with ${modelInUse()}`);
