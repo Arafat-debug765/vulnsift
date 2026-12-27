@@ -22,7 +22,7 @@ import { costOf, modelInUse } from '../src/scanner/cost';
 import { buildFindingPrompt, reviewContext, systemPrompt } from '../src/scanner/prompt';
 import { stripComments } from '../src/scanner/strip-comments';
 import type { SemgrepFinding } from '../src/scanner/types';
-import { CLASSES, classesOf, findsBug, wilson, type BenchmarkCase } from './score';
+import { CLASSES, classesOf, findsBug, wilson, withoutCaseId, type BenchmarkCase } from './score';
 
 const DIR = path.join(process.cwd(), 'benchmark');
 const LABELS = path.join(DIR, 'labels.json');
@@ -82,7 +82,9 @@ async function alerts(cases: BenchmarkCase[], side: Side): Promise<Found[]> {
   const byId = new Map(cases.map((c) => [c.id, c]));
   return candidates.map(({ file, code, context, scope, related, unseen, ...rest }) => {
     const [id, ...parts] = file.split(path.sep);
-    return { c: byId.get(id)!, finding: { ...rest, filePath: parts.join('/'), codeSnippet: code }, context: reviewContext({ context, scope, related, unseen }) };
+    const found = { c: byId.get(id)!, finding: { ...rest, filePath: parts.join('/'), codeSnippet: code }, context: reviewContext({ context, scope, related: withoutCaseId(related, id), unseen }) };
+    if (found.context.includes(id)) throw new Error(`The advisory ID would reach the model: ${file}`);
+    return found;
   });
 }
 

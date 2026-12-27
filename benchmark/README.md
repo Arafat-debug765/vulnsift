@@ -80,6 +80,8 @@ The reviewer now gets the whole function around a match, the code of the project
 
 Rules and review together report 33 of 186 bugs (18%).
 
+**Warning, 2026-12-28: these prompts held advisory IDs.** The benchmark keeps each case in a folder named after its advisory, and that name was part of every helper's path in the prompt. Rebuilding the prompts with the code of that day shows the ID in 66 of the 74, on 35 of the 39 bugs. A model could take an advisory ID as a sign that the code is vulnerable, or recognise the advisory. So 33 of 39 may be too high, and it does not show how the review does on code without an ID. The IDs are now removed, and the run has not been repeated.
+
 - **This does not measure false alarms.** Every alert sent was on a known bug, so a reviewer that always answered "real" would score 100%. Measuring false alarms needs labels made independently by people, which do not exist yet.
 - The three rejected bugs are rated low, low and medium. Claude argued that two need no untrusted input (a build script and a command-line argument) and that the third exposes no private data.
 - All three unsure answers depended on callers or on where a router is mounted. Only files changed by the fix are downloaded here, so a real project would often have that code.
@@ -115,5 +117,5 @@ All 40 are marked as false alarms, ten of them borderline. The reasons are in `l
 
 - Most npm advisories concern libraries and frameworks, while the rules target application code. That is why the application cases were added.
 - Only files changed by the fix are scanned, and a bug can be flagged on a line the fix did not touch. Such an alert counts as a miss.
-- Claude may have seen some of these advisories in training. Advisory IDs are kept out of the prompt, but the code itself can be recognisable.
+- Claude may have seen some of these advisories in training. Advisory IDs are now kept out of the prompt (they were not in the 2026-12-24 run), but the code itself can be recognisable.
 - Taking the newest 100 per CWE favours recent bugs.
