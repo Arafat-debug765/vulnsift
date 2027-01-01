@@ -21,7 +21,7 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "@octokit/app": "^16.1.5",
     "@octokit/rest": "^21.0.2",
-    "@octokit/webhooks": "^13.4.1",
+    "@octokit/webhooks": "^14.4.0",
     "@prisma/client": "^6.0.1",
     "next": "^15.1.0",
     "react": "^19.3.1",
